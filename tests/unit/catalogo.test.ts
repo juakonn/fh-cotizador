@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { limpiarDescripcion } from "@/lib/catalogo/descripcion";
-import { normalizarCatalogo, urlImagenPdf } from "@/lib/catalogo/normalizar";
+import { esTractor, normalizarCatalogo, urlImagenPdf } from "@/lib/catalogo/normalizar";
 import { ErrorCatalogo, type FetchCatalogo, obtenerCatalogo } from "@/lib/catalogo/shopify";
 import { aWinAnsi } from "@/lib/catalogo/winansi";
 
@@ -184,10 +184,39 @@ describe("fichas técnicas en tabla", () => {
     ]);
   });
   it("una fila con una sola celda sigue saliendo como línea suelta", () => {
+    const html = "<table><tbody><tr><td>Incluye manual en castellano</td></tr></tbody></table>";
+    expect(limpiarDescripcion(html).map((l) => l.texto)).toEqual(["Incluye manual en castellano"]);
+  });
+});
+
+describe("respaldo en la cotización", () => {
+  it("marca como tractor a los Dong Feng, Iseki, Farmtrac y Landtrac con modelo", () => {
+    for (const titulo of [
+      "Dong Feng DF 554 G3 - 55HP 4x4",
+      "Dong Feng DF 554 con Pala frontal",
+      "Iseki TL 2500 - 32HP 4x4",
+      "Farmtrac FT26 TURF - 26,5HP 4x4",
+      "Landtrac LT 40 - 40HP 4x4",
+    ]) {
+      expect(esTractor(titulo)).toBe(true);
+    }
+  });
+  it("no marca palas, filtros ni herramientas", () => {
+    for (const titulo of [
+      "Palas frontales para DF 554",
+      "Palas frontales para Iseki TL",
+      "Filtro aceite Dong Feng DF 304, DF 404, DF 554",
+      "Vasito de filtro gasoil Iseki (TS - TU - TL)",
+      "Retroexcavadora LW-6",
+      "Zorra DKM 1.5 toneladas",
+    ]) {
+      expect(esTractor(titulo)).toBe(false);
+    }
+  });
+  it("saca del PDF la letra chica de la ficha", () => {
     const html =
-      "<table><tbody><tr><td>Las especificaciones pueden variar</td></tr></tbody></table>";
-    expect(limpiarDescripcion(html).map((l) => l.texto)).toEqual([
-      "Las especificaciones pueden variar",
-    ]);
+      "<table><tbody><tr><td>Peso</td><td>2.070 kg</td></tr></tbody></table>" +
+      "<p>Las especificaciones pueden variar sin previo aviso.</p>";
+    expect(limpiarDescripcion(html).map((l) => l.texto)).toEqual(["Peso: 2.070 kg"]);
   });
 });

@@ -601,6 +601,10 @@ export const ETIQUETA_IVA_INCLUIDO = "iva-incluido";
 export const VALIDEZ_POR_DEFECTO_DIAS = 30;
 export const TEXTO_FORMA_DE_PAGO =
   "Forma de pago: contado o financiado con Mi Maquinaria by Santander.";
+// Respaldo: va en todas las cotizaciones. La garantía se escribe solo si hay algún tractor.
+export const TEXTO_GARANTIA_TRACTORES = "Garantía: 1 año en los tractores.";
+export const TEXTO_RESPALDO = "Respaldo: repuestos y service propios en San Jacinto y Montevideo.";
+
 export const SUCURSALES = {
   "san-jacinto": "San Jacinto",
   montevideo: "Montevideo",
@@ -888,7 +892,7 @@ inyectable.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { limpiarDescripcion } from "@/lib/catalogo/descripcion";
-import { normalizarCatalogo, urlImagenPdf } from "@/lib/catalogo/normalizar";
+import { esTractor, normalizarCatalogo, urlImagenPdf } from "@/lib/catalogo/normalizar";
 import { ErrorCatalogo, type FetchCatalogo, obtenerCatalogo } from "@/lib/catalogo/shopify";
 import { aWinAnsi } from "@/lib/catalogo/winansi";
 
@@ -1071,11 +1075,40 @@ describe("fichas técnicas en tabla", () => {
     ]);
   });
   it("una fila con una sola celda sigue saliendo como línea suelta", () => {
+    const html = "<table><tbody><tr><td>Incluye manual en castellano</td></tr></tbody></table>";
+    expect(limpiarDescripcion(html).map((l) => l.texto)).toEqual(["Incluye manual en castellano"]);
+  });
+});
+
+describe("respaldo en la cotización", () => {
+  it("marca como tractor a los Dong Feng, Iseki, Farmtrac y Landtrac con modelo", () => {
+    for (const titulo of [
+      "Dong Feng DF 554 G3 - 55HP 4x4",
+      "Dong Feng DF 554 con Pala frontal",
+      "Iseki TL 2500 - 32HP 4x4",
+      "Farmtrac FT26 TURF - 26,5HP 4x4",
+      "Landtrac LT 40 - 40HP 4x4",
+    ]) {
+      expect(esTractor(titulo)).toBe(true);
+    }
+  });
+  it("no marca palas, filtros ni herramientas", () => {
+    for (const titulo of [
+      "Palas frontales para DF 554",
+      "Palas frontales para Iseki TL",
+      "Filtro aceite Dong Feng DF 304, DF 404, DF 554",
+      "Vasito de filtro gasoil Iseki (TS - TU - TL)",
+      "Retroexcavadora LW-6",
+      "Zorra DKM 1.5 toneladas",
+    ]) {
+      expect(esTractor(titulo)).toBe(false);
+    }
+  });
+  it("saca del PDF la letra chica de la ficha", () => {
     const html =
-      "<table><tbody><tr><td>Las especificaciones pueden variar</td></tr></tbody></table>";
-    expect(limpiarDescripcion(html).map((l) => l.texto)).toEqual([
-      "Las especificaciones pueden variar",
-    ]);
+      "<table><tbody><tr><td>Peso</td><td>2.070 kg</td></tr></tbody></table>" +
+      "<p>Las especificaciones pueden variar sin previo aviso.</p>";
+    expect(limpiarDescripcion(html).map((l) => l.texto)).toEqual(["Peso: 2.070 kg"]);
   });
 });
 ```
@@ -1690,7 +1723,7 @@ export type Accion =
 
 - `export function aplicar(b: Borrador, a: Accion): Borrador` — puro, nunca muta `b`:
   - `agregar`: si el producto ya está, suma la cantidad y actualiza `precioVistoCentavos`; si no, agrega
-    `{ productoId, cantidad, descuento: null, lineasOcultas: <ids de las líneas con importante=false, más las que no entran en las 20 líneas de la hoja>, mostrarFoto: true, precioVistoCentavos, agregados: [], precioManualCentavos: null }`
+    `{ productoId, cantidad, descuento: null, lineasOcultas: <ids de las líneas con importante=false, más las que no entran en las 18 líneas de la hoja>, mostrarFoto: true, precioVistoCentavos, agregados: [], precioManualCentavos: null }`
     (las secciones de venta arrancan ocultas; el vendedor las puede volver a mostrar)
     al final. Cantidades acotadas y redondeadas a 1–99; validez a 1–365.
   - `ocultarLinea`: agrega o saca el id sin duplicarlo. `actualizarPrecio`: cambia `precioVistoCentavos`.
@@ -1799,7 +1832,7 @@ describe("aplicar", () => {
     // Arrancan ocultas las secciones de venta y lo que no entra en la hoja (tope de 20 líneas).
     const alAgregar = b.items[0].lineasOcultas;
     const visibles = FARMTRAC.lineas.filter((l) => l.importante && !alAgregar.includes(l.id));
-    expect(visibles.length).toBeLessThanOrEqual(20);
+    expect(visibles.length).toBeLessThanOrEqual(18);
     expect(visibles.length).toBeGreaterThan(8);
     for (const id of deVenta) expect(alAgregar).toContain(id);
     // Las medidas y el peso entran aunque estén al final de la ficha.

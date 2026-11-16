@@ -3,6 +3,10 @@ export const ETIQUETA_IVA_INCLUIDO = "iva-incluido";
 export const VALIDEZ_POR_DEFECTO_DIAS = 30;
 export const TEXTO_FORMA_DE_PAGO =
   "Forma de pago: contado o financiado con Mi Maquinaria by Santander.";
+// Respaldo: va en todas las cotizaciones. La garantía se escribe solo si hay algún tractor.
+export const TEXTO_GARANTIA_TRACTORES = "Garantía: 1 año en los tractores.";
+export const TEXTO_RESPALDO = "Respaldo: repuestos y service propios en San Jacinto y Montevideo.";
+
 export const SUCURSALES = {
   "san-jacinto": "San Jacinto",
   montevideo: "Montevideo",

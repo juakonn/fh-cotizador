@@ -187,7 +187,12 @@ import {
 import type { Linea } from "@/lib/catalogo/descripcion";
 import type { Producto } from "@/lib/catalogo/normalizar";
 import { aWinAnsi } from "@/lib/catalogo/winansi";
-import { celularDelVendedor, TEXTO_FORMA_DE_PAGO } from "@/lib/config/negocio";
+import {
+  celularDelVendedor,
+  TEXTO_FORMA_DE_PAGO,
+  TEXTO_GARANTIA_TRACTORES,
+  TEXTO_RESPALDO,
+} from "@/lib/config/negocio";
 import { calcularPlanDePago, type PlanDePago } from "@/lib/cotizacion/calculo";
 import type {
   Borrador,
@@ -602,6 +607,9 @@ export function DocumentoCotizacion(datos: DatosPdf) {
   const general = borrador.descuentoGeneral;
   const celular = celularDelVendedor(emisor.vendedorNombre, emisor.vendedorCelular);
   const plan = calcularPlanDePago(totales.saldoCentavos, borrador.financiacion);
+  const hayTractor = totales.lineas.some(
+    (l) => datos.productos.find((p) => p.id === l.productoId)?.esTractor,
+  );
   return (
     <Document title={borrador.tipoDocumento === "proforma" ? "Factura proforma" : "Cotización"}>
       <Page size="A4" style={s.pagina}>
@@ -629,6 +637,8 @@ export function DocumentoCotizacion(datos: DatosPdf) {
           <View style={s.cierreIzquierda}>
             <Text>{`Validez de la oferta: ${borrador.validezDias} días.`}</Text>
             <Text>{`Plazo de entrega: ${textoEntrega(borrador.entrega)}.`}</Text>
+            {hayTractor ? <Text>{TEXTO_GARANTIA_TRACTORES}</Text> : null}
+            <Text>{TEXTO_RESPALDO}</Text>
             {plan && borrador.financiacion ? (
               <>
                 <Text style={s.formaDePagoTitulo}>Forma de pago</Text>
@@ -764,6 +774,7 @@ function proforma(): Borrador {
       razonSocial: "Agro Ejemplo S.A.",
       rut: "211234560019",
       contacto: "",
+      email: "",
     },
     items: [
       {
@@ -829,7 +840,13 @@ describe("nombre del archivo", () => {
     expect(
       nombreArchivo(
         "proforma",
-        { tipo: "empresa", razonSocial: "Agro Ejemplo S.A.", rut: "211234560019", contacto: "" },
+        {
+          tipo: "empresa",
+          razonSocial: "Agro Ejemplo S.A.",
+          rut: "211234560019",
+          contacto: "",
+          email: "",
+        },
         "Farmtrac FT 6050 - 50HP - 4x4",
         MEDIODIA_11_SET,
       ),
@@ -974,6 +991,7 @@ describe("PDF de la factura proforma", () => {
         razonSocial: "Asociación Uruguaya de Fútbol",
         rut: "",
         contacto: "Sr. Jorge Giordano",
+        email: "",
       },
       financiacion: { entregaPorcentaje: 30, cuotas: 7 },
     };
@@ -1038,6 +1056,22 @@ describe("PDF de la factura proforma", () => {
     expect(texto).toContain(
       "Precios con IVA incluido o exentos de IVA, según se indica en cada producto.",
     );
+  });
+  it("escribe el respaldo siempre y la garantía solo si hay un tractor", async () => {
+    const conTractor = await textoPlano(await renderizarPdf(datos(proforma())));
+    expect(conTractor).toContain(
+      "Respaldo: repuestos y service propios en San Jacinto y Montevideo.",
+    );
+    expect(conTractor).toContain("Garantía: 1 año en los tractores.");
+    const soloPala: Borrador = {
+      ...proforma(),
+      items: [proforma().items[1]],
+    };
+    const sinTractor = await textoPlano(await renderizarPdf(datos(soloPala)));
+    expect(sinTractor).toContain(
+      "Respaldo: repuestos y service propios en San Jacinto y Montevideo.",
+    );
+    expect(sinTractor).not.toContain("Garantía: 1 año en los tractores.");
   });
   it("una cotización sin cliente dice COTIZACIÓN y no muestra datos de cliente", async () => {
     const borrador: Borrador = { ...proforma(), tipoDocumento: "cotizacion", cliente: null };

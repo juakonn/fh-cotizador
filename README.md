@@ -53,6 +53,12 @@ precio sola (toma el valor de la pala de ese modelo en la web) y el PDF escribe 
 ejemplo «Tractor: U$S 17.300 exento de IVA» y «Pala frontal: U$S 7.300 IVA incluido». Si el reparto
 no es ese, se edita en la tarjeta del producto, y «Sin reparto» lo saca.
 
+## Garantía y respaldo
+
+Todas las cotizaciones dicen «Respaldo: repuestos y service propios en San Jacinto y Montevideo». Si
+hay algún tractor, además sale «Garantía: 1 año en los tractores». Las herramientas no declaran
+garantía en el PDF. Los textos se cambian en `src/lib/config/negocio.ts`.
+
 ## Toma de máquinas
 
 Si el cliente entrega un tractor o una máquina en parte de pago, en «Condiciones» se escribe qué se
@@ -61,7 +67,7 @@ se calculan la entrega y las cuotas.
 
 ## Ficha técnica en el PDF
 
-De cada producto van a la hoja hasta **20 líneas** de la ficha, todas en la columna derecha, que es lo que entra sin armar hojas de
+De cada producto van a la hoja hasta **18 líneas** de la ficha, todas en la columna derecha, que es lo que entra sin armar hojas de
 más. La app elige las que valen: primero las medidas y el peso, después el motor, la transmisión y
 el resto, y deja para el final las filas que solo dicen «Sí». Si quedaron datos afuera, al pie de la
 ficha aparece «Ficha técnica completa en florenciohernandez.com.uy/products/…». Si para un cliente querés mostrar más (o menos), en la tarjeta

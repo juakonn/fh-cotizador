@@ -41,14 +41,13 @@ const MAX_AGREGADOS = 6;
 const MAX_TOMAS = 4;
 // Una cotización no es un catálogo: del producto van a la hoja las primeras líneas de la ficha y el
 // resto queda destildado. El vendedor puede sumar las que quiera desde la tarjeta del producto.
-const MAX_LINEAS_EN_LA_HOJA = 20;
+const MAX_LINEAS_EN_LA_HOJA = 18;
 // Las medidas están al final de la tabla de Shopify: sin esta reserva se las comía el tope.
 const MAX_MEDIDAS_EN_LA_HOJA = 5;
 
 // Dato con valor real: una medida, un peso, una potencia, una marca. Se prefieren a las filas que
 // solo dicen "Sí" o "Opcional" y a la letra chica del final de la ficha.
 const SIN_SUSTANCIA = /^(s[ií]|no|opcional|est[aá]ndar|-|—).?$/i;
-const LETRA_CHICA = /especificaciones pueden variar|sin previo aviso|sujeto a cambios/i;
 const MEDIDA =
   /^(peso|largo|ancho|alto|altura|despeje|medidas?|dimensiones|trocha|trillo|distancia)/i;
 
@@ -57,7 +56,6 @@ function valor(texto: string): string {
 }
 
 function valeLaPena(texto: string): boolean {
-  if (LETRA_CHICA.test(texto)) return false;
   return !SIN_SUSTANCIA.test(valor(texto) || texto.trim());
 }
 

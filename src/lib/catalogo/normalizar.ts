@@ -35,12 +35,24 @@ export type Producto = {
   ivaIncluido: boolean;
   sospechaIva: boolean;
   esRepuesto: boolean;
+  esTractor: boolean;
 };
 
 const SOSPECHA_IVA =
   /\b(palas?\s+frontal(es)?|pala\s+cajon|pala\s+niveladora|retroexcavadora|chipeadora)/;
 // Un tractor vendido con la pala incluida sigue exento: el combo no lleva IVA (decidido 2026-09-18).
 const TRACTOR_CON_PALA = /(dong feng|iseki|farmtrac|landtrac).*con .*pala/;
+
+// Tractor: una de las marcas que representamos más un modelo, y que no sea una pala, un filtro ni
+// un repuesto «para» un tractor. Decide la garantía de 1 año que va en el PDF.
+const MARCA_DE_TRACTOR = /(dong feng|farmtrac|iseki|landtrac)/;
+const NO_ES_TRACTOR =
+  /\bpara\b|^palas|^pala |^filtro|^cubierta|^rueda|^kit|^aceite|^vasito|tutorial|^repuesto/;
+
+export function esTractor(titulo: string): boolean {
+  const t = sinAcentos(titulo);
+  return MARCA_DE_TRACTOR.test(t) && /\b\d{2,4}\b/.test(t) && !NO_ES_TRACTOR.test(t);
+}
 
 export function sinAcentos(texto: string): string {
   return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -80,6 +92,7 @@ export function normalizarProductos(productos: ProductoShopify[]): Producto[] {
           SOSPECHA_IVA.test(sinAcentos(titulo)) &&
           !TRACTOR_CON_PALA.test(sinAcentos(titulo)),
         esRepuesto: (p.product_type ?? "").toLowerCase().startsWith("repuesto"),
+        esTractor: esTractor(titulo),
       });
     }
   }

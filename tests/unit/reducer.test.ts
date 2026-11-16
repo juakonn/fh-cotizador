@@ -72,7 +72,7 @@ describe("aplicar", () => {
     // Arrancan ocultas las secciones de venta y lo que no entra en la hoja (tope de 20 líneas).
     const alAgregar = b.items[0].lineasOcultas;
     const visibles = FARMTRAC.lineas.filter((l) => l.importante && !alAgregar.includes(l.id));
-    expect(visibles.length).toBeLessThanOrEqual(20);
+    expect(visibles.length).toBeLessThanOrEqual(18);
     expect(visibles.length).toBeGreaterThan(8);
     for (const id of deVenta) expect(alAgregar).toContain(id);
     // Las medidas y el peso entran aunque estén al final de la ficha.

@@ -52,7 +52,7 @@ const ENTIDADES: Record<string, string> = {
 // Se descartan siempre: llamados a la acción, financiación (ya va al pie) y precios escritos a mano
 // en la descripción (el precio vale solo el de Shopify).
 const DESCARTAR =
-  /whatsapp|consult[aá]|escrib[ií]nos|precalific|https?:|www\.|financi|cuotas|mi maquinaria|santander|u\$s|\busd\b|\bcontado\b/i;
+  /whatsapp|consult[aá]|escrib[ií]nos|precalific|https?:|www\.|financi|cuotas|mi maquinaria|santander|u\$s|\busd\b|\bcontado\b|especificaciones pueden variar|sin previo aviso|sujeto a cambios/i;
 
 // Secciones de venta: sus líneas quedan con importante=false (ocultas por defecto en el PDF).
 const SECCION_DE_VENTA = /ideal para|por qu[eé]|respaldo|garant[ií]a|beneficio|ventaja|servicio/i;

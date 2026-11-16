@@ -325,6 +325,22 @@ describe("PDF de la factura proforma", () => {
       "Precios con IVA incluido o exentos de IVA, según se indica en cada producto.",
     );
   });
+  it("escribe el respaldo siempre y la garantía solo si hay un tractor", async () => {
+    const conTractor = await textoPlano(await renderizarPdf(datos(proforma())));
+    expect(conTractor).toContain(
+      "Respaldo: repuestos y service propios en San Jacinto y Montevideo.",
+    );
+    expect(conTractor).toContain("Garantía: 1 año en los tractores.");
+    const soloPala: Borrador = {
+      ...proforma(),
+      items: [proforma().items[1]],
+    };
+    const sinTractor = await textoPlano(await renderizarPdf(datos(soloPala)));
+    expect(sinTractor).toContain(
+      "Respaldo: repuestos y service propios en San Jacinto y Montevideo.",
+    );
+    expect(sinTractor).not.toContain("Garantía: 1 año en los tractores.");
+  });
   it("una cotización sin cliente dice COTIZACIÓN y no muestra datos de cliente", async () => {
     const borrador: Borrador = { ...proforma(), tipoDocumento: "cotizacion", cliente: null };
     const texto = await textoPlano(await renderizarPdf(datos(borrador)));

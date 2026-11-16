@@ -16,7 +16,10 @@ paths:
   derecha**. Sin foto o con menos de 3 líneas, foto y precio lado a lado y la ficha abajo.
 - El cierre lleva `marginTop: "auto"`: queda al pie de la hoja, contra el membrete, en vez de pegado
   a la ficha.
-- Al agregar un producto se muestran como mucho `MAX_LINEAS_EN_LA_HOJA` (20) líneas de ficha, con
+- Las condiciones llevan siempre `TEXTO_RESPALDO` (repuestos y service propios) y, solo si algún
+  producto tiene `esTractor`, `TEXTO_GARANTIA_TRACTORES` (1 año). Las herramientas no declaran
+  garantía en el PDF.
+- Al agregar un producto se muestran como mucho `MAX_LINEAS_EN_LA_HOJA` (18) líneas de ficha, con
   prioridad para los títulos, después las medidas y el peso (tope propio de 5) y después el resto de
   los datos con sustancia; las filas que solo dicen «Sí» y la letra chica van últimas. Si quedaron
   datos afuera, el PDF cierra la ficha con «Ficha técnica completa en
