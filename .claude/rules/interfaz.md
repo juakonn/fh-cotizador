@@ -24,6 +24,8 @@ paths:
   `src/lib/acceso.ts`.
 - «Mail al cliente» descarga el PDF y abre el correo del vendedor con `armarMail` (enlace `mailto:`).
   No manda nada por su cuenta: el PDF se adjunta a mano, porque un `mailto:` no lleva archivos.
+- Cada producto tiene un selector «Opción de <título>» (1 a 6, con «Opción n (nueva)» para abrir
+  una más). Con dos o más opciones, la barra muestra el total de cada una en vez de un total sumado.
 - Estados siempre visibles: catálogo que no cargó (mensaje + botón "Reintentar"), búsqueda sin
   resultados ("No hay productos con esa búsqueda"), cotización vacía ("Todavía no agregaste
   productos") y PDF generándose (botón deshabilitado con "Generando…").

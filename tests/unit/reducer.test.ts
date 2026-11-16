@@ -53,6 +53,7 @@ describe("aplicar", () => {
         agregados: [],
         precioManualCentavos: null,
         desgloseIva: null,
+        opcion: 1,
       },
     ]);
   });

@@ -29,6 +29,7 @@ function item(productoId: number, extra: Partial<Item> = {}): Item {
     agregados: [],
     precioManualCentavos: null,
     desgloseIva: null,
+    opcion: 1,
     ...extra,
   };
 }
@@ -223,6 +224,7 @@ describe("precio puesto a mano", () => {
           agregados: [],
           precioManualCentavos: 1650000,
           desgloseIva: null,
+          opcion: 1,
         },
       ],
     };
@@ -278,5 +280,28 @@ describe("toma de máquinas", () => {
     if (!r.ok) throw new Error(r.mensaje);
     expect(r.totales.tomaCentavos).toBe(0);
     expect(r.totales.saldoCentavos).toBe(r.totales.totalCentavos);
+  });
+});
+
+describe("opciones alternativas", () => {
+  it("calcula el total de cada opción por separado", () => {
+    const b = borrador({
+      entrega: { tipo: "inmediata" },
+      items: [
+        { ...item(FARMTRAC), opcion: 1 },
+        { ...item(PALA_554), opcion: 2 },
+      ],
+    });
+    const r = calcularTotales(b, catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.opciones).toEqual([
+      { numero: 1, totalCentavos: 1790000 },
+      { numero: 2, totalCentavos: 730000 },
+    ]);
+  });
+  it("sin opciones hay una sola, con el total de siempre", () => {
+    const r = calcularTotales(borrador({ items: [item(FARMTRAC)] }), catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.opciones).toEqual([{ numero: 1, totalCentavos: 1790000 }]);
   });
 });

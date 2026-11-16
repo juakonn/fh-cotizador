@@ -157,6 +157,7 @@ export function Cotizador({ catalogo }: { catalogo: Producto[] }) {
             key={item.productoId}
             item={item}
             producto={porId.get(item.productoId)}
+            opciones={Math.max(...borrador.items.map((i) => i.opcion), 1)}
             despachar={despachar}
           />
         ))

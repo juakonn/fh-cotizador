@@ -55,6 +55,7 @@ function proforma(): Borrador {
         agregados: [],
         precioManualCentavos: null,
         desgloseIva: null,
+        opcion: 1,
       },
       {
         productoId: PALA_554,
@@ -66,6 +67,7 @@ function proforma(): Borrador {
         agregados: [],
         precioManualCentavos: null,
         desgloseIva: null,
+        opcion: 1,
       },
     ],
     entrega: { tipo: "inmediata" },
@@ -221,6 +223,7 @@ describe("PDF de la factura proforma", () => {
           agregados: [],
           precioManualCentavos: null,
           desgloseIva: null,
+          opcion: 1,
         },
       ],
     };
@@ -314,6 +317,7 @@ describe("PDF de la factura proforma", () => {
             etiquetaConIva: "Pala frontal",
             conIvaCentavos: 730000,
           },
+          opcion: 1,
         },
       ],
     };
@@ -340,6 +344,25 @@ describe("PDF de la factura proforma", () => {
       "Respaldo: repuestos y service propios en San Jacinto y Montevideo.",
     );
     expect(sinTractor).not.toContain("Garantía: 1 año en los tractores.");
+  });
+  it("con dos opciones compara los totales y no escribe un TOTAL único", async () => {
+    const borrador: Borrador = {
+      ...proforma(),
+      tipoDocumento: "cotizacion",
+      cliente: null,
+      notas: [],
+      items: [
+        { ...proforma().items[0], opcion: 1 },
+        { ...proforma().items[1], descuento: null, opcion: 2 },
+      ],
+    };
+    const texto = await textoPlano(await renderizarPdf(datos(borrador)));
+    expect(texto).toContain("OPCIÓN 1");
+    expect(texto).toContain("OPCIÓN 2");
+    expect(texto).toContain("Opción 1 U$S 17.900");
+    expect(texto).toContain("Opción 2 U$S 7.300");
+    expect(texto).toContain("Son alternativas: el cliente elige una.");
+    expect(texto).not.toContain("TOTAL:");
   });
   it("una cotización sin cliente dice COTIZACIÓN y no muestra datos de cliente", async () => {
     const borrador: Borrador = { ...proforma(), tipoDocumento: "cotizacion", cliente: null };
@@ -402,6 +425,7 @@ describe("peso del PDF", () => {
           agregados: [],
           precioManualCentavos: null,
           desgloseIva: null,
+          opcion: 1,
         },
       ],
     };

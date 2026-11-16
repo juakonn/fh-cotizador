@@ -11,7 +11,14 @@ import {
 } from "./tipos";
 
 export type Accion =
-  | { tipo: "agregar"; producto: Producto; cantidad: number; desgloseIva?: DesgloseIva | null }
+  | {
+      tipo: "agregar";
+      producto: Producto;
+      cantidad: number;
+      desgloseIva?: DesgloseIva | null;
+      opcion?: number;
+    }
+  | { tipo: "opcion"; productoId: number; opcion: number }
   | { tipo: "quitar"; productoId: number }
   | { tipo: "cantidad"; productoId: number; cantidad: number }
   | { tipo: "descuentoItem"; productoId: number; descuento: Descuento | null }
@@ -39,6 +46,7 @@ const MAX_HISTORIAL = 30;
 const MAX_NOTAS = 10;
 const MAX_AGREGADOS = 6;
 const MAX_TOMAS = 4;
+export const MAX_OPCIONES = 6;
 // Una cotización no es un catálogo: del producto van a la hoja las primeras líneas de la ficha y el
 // resto queda destildado. El vendedor puede sumar las que quiera desde la tarjeta del producto.
 const MAX_LINEAS_EN_LA_HOJA = 18;
@@ -124,6 +132,7 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
             agregados: [],
             precioManualCentavos: null,
             desgloseIva: a.desgloseIva ?? null,
+            opcion: a.opcion ?? 1,
           },
         ],
       };
@@ -198,6 +207,13 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
                   a.centavos === null ? null : Math.max(1, Math.round(a.centavos)),
               }
             : i,
+        ),
+      };
+    case "opcion":
+      return {
+        ...b,
+        items: b.items.map((i) =>
+          i.productoId === a.productoId ? { ...i, opcion: acotar(a.opcion, 1, MAX_OPCIONES) } : i,
         ),
       };
     case "desgloseIva":

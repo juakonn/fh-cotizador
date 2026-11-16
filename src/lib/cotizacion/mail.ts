@@ -48,14 +48,22 @@ export function armarMail(
   const primero = totales.lineas[0]?.titulo ?? "";
   const asunto = `${documento === "cotización" ? "Cotización" : "Factura proforma"} Florencio Hernández${primero ? ` - ${primero}` : ""}`;
 
-  const productos = totales.lineas
-    .slice(0, MAX_PRODUCTOS)
-    .map(
-      (l) =>
-        `- ${l.cantidad > 1 ? `${l.cantidad} x ` : ""}${l.titulo}: ${formatearUSD(l.netoCentavos)}`,
-    );
-  if (totales.lineas.length > MAX_PRODUCTOS) {
-    productos.push(`- y ${totales.lineas.length - MAX_PRODUCTOS} producto(s) más, en el PDF.`);
+  const hayOpciones = totales.opciones.length > 1;
+  const renglon = (l: Totales["lineas"][number]) =>
+    `- ${l.cantidad > 1 ? `${l.cantidad} x ` : ""}${l.titulo}: ${formatearUSD(l.netoCentavos)}`;
+  const productos: string[] = [];
+  if (hayOpciones) {
+    // Con opciones el mail las lista una abajo de la otra, cada una con su total.
+    for (const o of totales.opciones) {
+      productos.push("", `Opción ${o.numero} — ${formatearUSD(o.totalCentavos)}`);
+      for (const l of totales.lineas.filter((x) => x.opcion === o.numero))
+        productos.push(renglon(l));
+    }
+  } else {
+    productos.push(...totales.lineas.slice(0, MAX_PRODUCTOS).map(renglon));
+    if (totales.lineas.length > MAX_PRODUCTOS) {
+      productos.push(`- y ${totales.lineas.length - MAX_PRODUCTOS} producto(s) más, en el PDF.`);
+    }
   }
 
   const entrega = textoEntrega(borrador);
@@ -64,16 +72,24 @@ export function armarMail(
   const partes = [
     cliente ? `Hola, ${cliente}:` : "Hola:",
     "",
-    `Te mando la ${documento} de:`,
+    hayOpciones
+      ? `Te mando la ${documento} con ${totales.opciones.length} opciones para que elijas:`
+      : `Te mando la ${documento} de:`,
     ...productos,
     "",
-    `Total: ${formatearUSD(totales.totalCentavos)}`,
-    ...tomas,
-    ...(totales.tomaCentavos > 0 ? [`Saldo a pagar: ${formatearUSD(totales.saldoCentavos)}`] : []),
-    "",
+    ...(hayOpciones
+      ? []
+      : [
+          `Total: ${formatearUSD(totales.totalCentavos)}`,
+          ...tomas,
+          ...(totales.tomaCentavos > 0
+            ? [`Saldo a pagar: ${formatearUSD(totales.saldoCentavos)}`]
+            : []),
+          "",
+        ]),
     `Validez de la oferta: ${borrador.validezDias} días.`,
     ...(entrega ? [`${entrega}.`] : []),
-    formaDePago(borrador, totales),
+    ...(hayOpciones ? [] : [formaDePago(borrador, totales)]),
     "",
     "Va adjunta en PDF con el detalle de cada equipo. Cualquier consulta quedo a las órdenes.",
     "",

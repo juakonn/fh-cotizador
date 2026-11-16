@@ -311,6 +311,13 @@ const s = StyleSheet.create({
   textoApretado: { fontSize: 8 },
   parrafoApretado: { fontSize: 8.5, marginBottom: "1mm" },
   verEnLaWeb: { fontSize: 7.5, color: SUAVE, marginTop: "1.5mm" },
+  // Sin letterSpacing: con él, el texto del PDF se extrae como "O P C I Ó N" y deja de ser buscable.
+  etiquetaOpcion: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 8,
+    color: DORADO,
+    marginBottom: "0.5mm",
+  },
   seccionApretada: { marginTop: "2mm", marginBottom: "0.5mm" },
   precios: {
     width: "72mm",
@@ -465,10 +472,12 @@ function HojaProducto({
   datos,
   linea,
   primera,
+  hayOpciones,
 }: {
   datos: DatosPdf;
   linea: LineaCalculada;
   primera: boolean;
+  hayOpciones: boolean;
 }) {
   const item = datos.borrador.items.find((i) => i.productoId === linea.productoId);
   const producto = datos.productos.find((p) => p.id === linea.productoId);
@@ -565,6 +574,7 @@ function HojaProducto({
     ) : null;
   return (
     <View style={s.producto} break={!primera}>
+      {hayOpciones ? <Text style={s.etiquetaOpcion}>{`OPCIÓN ${linea.opcion}`}</Text> : null}
       <Text style={s.productoTitulo}>{linea.titulo}</Text>
       <View style={s.barraChica} />
       {dosColumnas ? (
@@ -607,6 +617,7 @@ export function DocumentoCotizacion(datos: DatosPdf) {
   const general = borrador.descuentoGeneral;
   const celular = celularDelVendedor(emisor.vendedorNombre, emisor.vendedorCelular);
   const plan = calcularPlanDePago(totales.saldoCentavos, borrador.financiacion);
+  const hayOpciones = totales.opciones.length > 1;
   const hayTractor = totales.lineas.some(
     (l) => datos.productos.find((p) => p.id === l.productoId)?.esTractor,
   );
@@ -631,7 +642,13 @@ export function DocumentoCotizacion(datos: DatosPdf) {
           </View>
         ) : null}
         {totales.lineas.map((linea, indice) => (
-          <HojaProducto key={linea.productoId} datos={datos} linea={linea} primera={indice === 0} />
+          <HojaProducto
+            key={linea.productoId}
+            datos={datos}
+            linea={linea}
+            primera={indice === 0}
+            hayOpciones={hayOpciones}
+          />
         ))}
         <View style={s.cierre} wrap={false}>
           <View style={s.cierreIzquierda}>
@@ -639,7 +656,7 @@ export function DocumentoCotizacion(datos: DatosPdf) {
             <Text>{`Plazo de entrega: ${textoEntrega(borrador.entrega)}.`}</Text>
             {hayTractor ? <Text>{TEXTO_GARANTIA_TRACTORES}</Text> : null}
             <Text>{TEXTO_RESPALDO}</Text>
-            {plan && borrador.financiacion ? (
+            {!hayOpciones && plan && borrador.financiacion ? (
               <>
                 <Text style={s.formaDePagoTitulo}>Forma de pago</Text>
                 {textoPlanDePago(plan, borrador.financiacion.entregaPorcentaje).map((l) => (
@@ -662,7 +679,20 @@ export function DocumentoCotizacion(datos: DatosPdf) {
           </View>
           <View style={s.cierreDerecha}>
             <View style={s.resumen}>
-              {totales.lineas.length > 1 ? (
+              {hayOpciones ? (
+                <>
+                  <Text style={s.resumenTitulo}>Opciones</Text>
+                  {totales.opciones.map((o) => (
+                    <View key={o.numero} style={s.resumenFila}>
+                      <Text style={s.resumenProducto}>{`Opción ${o.numero}`}</Text>
+                      <Text style={s.resumenImporte}>{formatearUSD(o.totalCentavos)}</Text>
+                    </View>
+                  ))}
+                  <Text style={s.letras}>Son alternativas: el cliente elige una.</Text>
+                  <Text style={s.iva}>{textoIva(totales.iva)}</Text>
+                </>
+              ) : null}
+              {!hayOpciones && totales.lineas.length > 1 ? (
                 <>
                   <Text style={s.resumenTitulo}>Resumen</Text>
                   {totales.lineas.map((linea) => (
@@ -675,7 +705,7 @@ export function DocumentoCotizacion(datos: DatosPdf) {
                   ))}
                 </>
               ) : null}
-              {totales.descuentoGeneralCentavos > 0 ? (
+              {!hayOpciones && totales.descuentoGeneralCentavos > 0 ? (
                 <>
                   <Text>{`Subtotal: ${formatearUSD(totales.subtotalCentavos)}`}</Text>
                   <Text>
@@ -683,8 +713,10 @@ export function DocumentoCotizacion(datos: DatosPdf) {
                   </Text>
                 </>
               ) : null}
-              <Text style={s.total}>{`TOTAL: ${formatearUSD(totales.totalCentavos)}`}</Text>
-              {totales.tomaCentavos > 0 ? (
+              {hayOpciones ? null : (
+                <Text style={s.total}>{`TOTAL: ${formatearUSD(totales.totalCentavos)}`}</Text>
+              )}
+              {!hayOpciones && totales.tomaCentavos > 0 ? (
                 <>
                   {borrador.tomas.map((toma) => (
                     <Text key={`${toma.detalle}-${toma.centavos}`} style={s.toma}>
@@ -697,10 +729,10 @@ export function DocumentoCotizacion(datos: DatosPdf) {
                   >{`SALDO A PAGAR: ${formatearUSD(totales.saldoCentavos)}`}</Text>
                   <Text style={s.letras}>{`(${montoEnLetras(totales.saldoCentavos)})`}</Text>
                 </>
-              ) : (
+              ) : hayOpciones ? null : (
                 <Text style={s.letras}>{`(${montoEnLetras(totales.totalCentavos)})`}</Text>
               )}
-              <Text style={s.iva}>{textoIva(totales.iva)}</Text>
+              {hayOpciones ? null : <Text style={s.iva}>{textoIva(totales.iva)}</Text>}
             </View>
             {emisor.vendedorNombre.trim() ? (
               <Text style={s.atendido}>
@@ -787,6 +819,7 @@ function proforma(): Borrador {
         agregados: [],
         precioManualCentavos: null,
         desgloseIva: null,
+        opcion: 1,
       },
       {
         productoId: PALA_554,
@@ -798,6 +831,7 @@ function proforma(): Borrador {
         agregados: [],
         precioManualCentavos: null,
         desgloseIva: null,
+        opcion: 1,
       },
     ],
     entrega: { tipo: "inmediata" },
@@ -953,6 +987,7 @@ describe("PDF de la factura proforma", () => {
           agregados: [],
           precioManualCentavos: null,
           desgloseIva: null,
+          opcion: 1,
         },
       ],
     };
@@ -1046,6 +1081,7 @@ describe("PDF de la factura proforma", () => {
             etiquetaConIva: "Pala frontal",
             conIvaCentavos: 730000,
           },
+          opcion: 1,
         },
       ],
     };
@@ -1072,6 +1108,25 @@ describe("PDF de la factura proforma", () => {
       "Respaldo: repuestos y service propios en San Jacinto y Montevideo.",
     );
     expect(sinTractor).not.toContain("Garantía: 1 año en los tractores.");
+  });
+  it("con dos opciones compara los totales y no escribe un TOTAL único", async () => {
+    const borrador: Borrador = {
+      ...proforma(),
+      tipoDocumento: "cotizacion",
+      cliente: null,
+      notas: [],
+      items: [
+        { ...proforma().items[0], opcion: 1 },
+        { ...proforma().items[1], descuento: null, opcion: 2 },
+      ],
+    };
+    const texto = await textoPlano(await renderizarPdf(datos(borrador)));
+    expect(texto).toContain("OPCIÓN 1");
+    expect(texto).toContain("OPCIÓN 2");
+    expect(texto).toContain("Opción 1 U$S 17.900");
+    expect(texto).toContain("Opción 2 U$S 7.300");
+    expect(texto).toContain("Son alternativas: el cliente elige una.");
+    expect(texto).not.toContain("TOTAL:");
   });
   it("una cotización sin cliente dice COTIZACIÓN y no muestra datos de cliente", async () => {
     const borrador: Borrador = { ...proforma(), tipoDocumento: "cotizacion", cliente: null };
@@ -1134,6 +1189,7 @@ describe("peso del PDF", () => {
           agregados: [],
           precioManualCentavos: null,
           desgloseIva: null,
+          opcion: 1,
         },
       ],
     };
@@ -1416,6 +1472,7 @@ tarjetas `bg-superficie rounded-xl border border-borde p-4`, controles de 44px o
 | ItemCotizacion | cada línea | checkbox (marcado = se ve en el PDF) | el texto de la línea |
 | ItemCotizacion | ocultar todo | button | `Ocultar toda la descripción de <título>` |
 | ItemCotizacion | descuento | combobox + spinbutton | `Descuento de <título>` (opciones `Sin descuento`, `Porcentaje`, `Monto en U$S`) · `Valor del descuento de <título>` |
+| ItemCotizacion | opción | combobox | `Opción de <título>` (Opción 1 a 6) |
 | ItemCotizacion | reparto del IVA | spinbutton · button | `<etiqueta> exento (U$S)`, `<etiqueta> con IVA (U$S)` · `Quitar el reparto del IVA de <título>` |
 | ItemCotizacion | precio | spinbutton + button | `Precio de <título>` · `Usar el precio de la web de <título>` (solo con precio a mano) |
 | ItemCotizacion | detalle propio | textbox + button · button | `Agregar al detalle de <título>` + `Agregar` · `Quitar detalle <n> de <título>` |

@@ -53,6 +53,7 @@ export function BarraTotal({
     totalCentavos: 0,
     tomaCentavos: 0,
     saldoCentavos: 0,
+    opciones: [],
     iva: "exento" as const,
   };
   const calculo = useMemo(() => calcularTotales(borrador, catalogo), [borrador, catalogo]);
@@ -169,8 +170,19 @@ export function BarraTotal({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-lg font-semibold text-marino">
-            {calculo.ok ? `Total ${formatearUSD(calculo.totales.totalCentavos)}` : calculo.mensaje}
+            {!calculo.ok
+              ? calculo.mensaje
+              : calculo.totales.opciones.length > 1
+                ? "Cotización con opciones"
+                : `Total ${formatearUSD(calculo.totales.totalCentavos)}`}
           </p>
+          {calculo.ok && calculo.totales.opciones.length > 1 ? (
+            <p className="text-sm text-texto-suave">
+              {calculo.totales.opciones
+                .map((o) => `Opción ${o.numero}: ${formatearUSD(o.totalCentavos)}`)
+                .join(" · ")}
+            </p>
+          ) : null}
           {calculo.ok && calculo.totales.tomaCentavos > 0 ? (
             <p className="text-sm text-texto-suave">
               {`Toma ${formatearUSD(calculo.totales.tomaCentavos)} · Saldo a pagar ${formatearUSD(calculo.totales.saldoCentavos)}`}

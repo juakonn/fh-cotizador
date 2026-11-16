@@ -53,6 +53,13 @@ precio sola (toma el valor de la pala de ese modelo en la web) y el PDF escribe 
 ejemplo «Tractor: U$S 17.300 exento de IVA» y «Pala frontal: U$S 7.300 IVA incluido». Si el reparto
 no es ese, se edita en la tarjeta del producto, y «Sin reparto» lo saca.
 
+## Varias opciones para el mismo cliente
+
+Si al cliente le querés mostrar alternativas (por ejemplo, tres tractores distintos), en cada producto
+elegís **Opción 1, 2 o 3**. El PDF encabeza cada hoja con «OPCIÓN n» y al pie compara los totales:
+«Opción 1 — U$S 17.300, Opción 2 — U$S 13.700…», aclarando que se elige una. El mail al cliente sale
+con la misma lista. Con opciones no se escriben la toma ni las cuotas, porque dependen de cuál elija.
+
 ## Garantía y respaldo
 
 Todas las cotizaciones dicen «Respaldo: repuestos y service propios en San Jacinto y Montevideo». Si

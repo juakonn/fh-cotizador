@@ -39,6 +39,7 @@ export function calcularTotales(borrador: Borrador, catalogo: Producto[]): Resul
       netoCentavos: brutoCentavos - descuentoCentavos,
       ivaIncluido: producto.ivaIncluido,
       desgloseIva: item.desgloseIva,
+      opcion: item.opcion,
     });
   }
   if (faltantes.length > 0) {
@@ -73,6 +74,14 @@ export function calcularTotales(borrador: Borrador, catalogo: Producto[]): Resul
       totalCentavos,
       tomaCentavos,
       saldoCentavos: totalCentavos - tomaCentavos,
+      opciones: [...new Set(lineas.map((l) => l.opcion))]
+        .sort((a, b) => a - b)
+        .map((numero) => ({
+          numero,
+          totalCentavos: lineas
+            .filter((l) => l.opcion === numero)
+            .reduce((suma, l) => suma + l.netoCentavos, 0),
+        })),
       iva,
     },
   };

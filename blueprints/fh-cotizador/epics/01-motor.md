@@ -1190,6 +1190,8 @@ export type Item = {
   precioManualCentavos: number | null;
   // Reparto del precio unitario entre la parte exenta y la que lleva IVA (combos).
   desgloseIva: DesgloseIva | null;
+  // Alternativa a la que pertenece el producto. Con más de una, el cliente elige una.
+  opcion: number;
 };
 
 export type Borrador = {
@@ -1221,7 +1223,11 @@ export type LineaCalculada = {
   netoCentavos: number;
   ivaIncluido: boolean;
   desgloseIva: DesgloseIva | null;
+  opcion: number;
 };
+
+// Cada alternativa con su total, para comparar al pie del PDF.
+export type OpcionCalculada = { numero: number; totalCentavos: number };
 
 export type Totales = {
   lineas: LineaCalculada[];
@@ -1232,6 +1238,8 @@ export type Totales = {
   tomaCentavos: number;
   // Lo que queda por pagar: total menos la toma (negativo = queda a favor del cliente).
   saldoCentavos: number;
+  // Con más de una, son alternativas: el total de arriba no se suma, se elige una.
+  opciones: OpcionCalculada[];
   iva: "exento" | "incluido" | "mixto";
 };
 
@@ -1317,6 +1325,7 @@ export const esquemaItem = z.object({
   agregados: z.array(z.string().trim().min(1).max(120)).max(6).default([]),
   precioManualCentavos: z.number().int().positive().max(100_000_000).nullable().default(null),
   desgloseIva: esquemaDesgloseIva.nullable().default(null),
+  opcion: z.number().int().min(1).max(6).default(1),
 });
 
 export const esquemaBorrador = z.object({
@@ -1410,6 +1419,7 @@ function item(productoId: number, extra: Partial<Item> = {}): Item {
     agregados: [],
     precioManualCentavos: null,
     desgloseIva: null,
+    opcion: 1,
     ...extra,
   };
 }
@@ -1519,12 +1529,13 @@ describe("validarParaPdf", () => {
         razonSocial: "Asociación Uruguaya de Fútbol",
         rut: "",
         contacto: "",
+        email: "",
       },
     });
     expect(validarParaPdf(sinRut)).toEqual([]);
     const sinNombre = borrador({
       ...base,
-      cliente: { tipo: "empresa", razonSocial: "  ", rut: "", contacto: "" },
+      cliente: { tipo: "empresa", razonSocial: "  ", rut: "", contacto: "", email: "" },
     });
     expect(validarParaPdf(sinNombre)).toEqual([
       { campo: "cliente", mensaje: "Falta la razón social" },
@@ -1542,6 +1553,7 @@ describe("advertencias", () => {
         razonSocial: "Agro Ejemplo S.A.",
         rut: "211234560018",
         contacto: "",
+        email: "",
       },
     });
     expect(validarParaPdf(b)).toEqual([]);
@@ -1602,6 +1614,7 @@ describe("precio puesto a mano", () => {
           agregados: [],
           precioManualCentavos: 1650000,
           desgloseIva: null,
+          opcion: 1,
         },
       ],
     };
@@ -1659,6 +1672,29 @@ describe("toma de máquinas", () => {
     expect(r.totales.saldoCentavos).toBe(r.totales.totalCentavos);
   });
 });
+
+describe("opciones alternativas", () => {
+  it("calcula el total de cada opción por separado", () => {
+    const b = borrador({
+      entrega: { tipo: "inmediata" },
+      items: [
+        { ...item(FARMTRAC), opcion: 1 },
+        { ...item(PALA_554), opcion: 2 },
+      ],
+    });
+    const r = calcularTotales(b, catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.opciones).toEqual([
+      { numero: 1, totalCentavos: 1790000 },
+      { numero: 2, totalCentavos: 730000 },
+    ]);
+  });
+  it("sin opciones hay una sola, con el total de siempre", () => {
+    const r = calcularTotales(borrador({ items: [item(FARMTRAC)] }), catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.opciones).toEqual([{ numero: 1, totalCentavos: 1790000 }]);
+  });
+});
 ```
 
 **Acceptance**
@@ -1696,7 +1732,14 @@ reducer puro. El historial agrupa varias acciones como un solo paso de Deshacer.
 
 ```ts
 export type Accion =
-  | { tipo: "agregar"; producto: Producto; cantidad: number; desgloseIva?: DesgloseIva | null }
+  | {
+      tipo: "agregar";
+      producto: Producto;
+      cantidad: number;
+      desgloseIva?: DesgloseIva | null;
+      opcion?: number;
+    }
+  | { tipo: "opcion"; productoId: number; opcion: number }
   | { tipo: "quitar"; productoId: number }
   | { tipo: "cantidad"; productoId: number; cantidad: number }
   | { tipo: "descuentoItem"; productoId: number; descuento: Descuento | null }

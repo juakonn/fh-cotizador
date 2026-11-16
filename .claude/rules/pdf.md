@@ -25,6 +25,9 @@ paths:
   datos afuera, el PDF cierra la ficha con «Ficha técnica completa en
   florenciohernandez.com.uy/products/<handle>», y los títulos sin filas debajo no se escriben. Una
   cotización no es un catálogo.
+- Con más de una `opcion` entre los ítems, cada hoja se encabeza con «OPCIÓN n» y el cierre compara
+  los totales de cada una en vez de escribir un TOTAL único: son alternativas, no se suman. Con
+  opciones no se escriben la toma ni el plan de cuotas, que dependen de cuál elija el cliente.
 - **El cierre** va después del último producto en un bloque `wrap={false}` de dos columnas:
   condiciones, forma de pago y notas a la izquierda; resumen, total y «Atendido por» a la derecha.
 - Medidas, peso y equipamiento salen de la descripción de Shopify más los `agregados` del ítem (líneas

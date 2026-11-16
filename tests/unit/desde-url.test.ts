@@ -23,6 +23,7 @@ const BORRADOR: Borrador = {
       agregados: [],
       precioManualCentavos: null,
       desgloseIva: null,
+      opcion: 1,
     },
   ],
   descuentoGeneral: null,

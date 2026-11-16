@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import type { Producto } from "@/lib/catalogo/normalizar";
-import type { Accion } from "@/lib/cotizacion/reducer";
+import { type Accion, MAX_OPCIONES } from "@/lib/cotizacion/reducer";
 import type { DesgloseIva, Item } from "@/lib/cotizacion/tipos";
 import { formatearUSD } from "@/lib/dinero/formato";
 import { BOTON, CAMPO, CampoNumero, SelectorDescuento, TARJETA } from "./campos";
@@ -10,10 +10,12 @@ import { BOTON, CAMPO, CampoNumero, SelectorDescuento, TARJETA } from "./campos"
 export function ItemCotizacion({
   item,
   producto,
+  opciones,
   despachar,
 }: {
   item: Item;
   producto: Producto | undefined;
+  opciones: number;
   despachar: (acciones: Accion[]) => void;
 }) {
   const [abierta, setAbierta] = useState(false);
@@ -70,6 +72,26 @@ export function ItemCotizacion({
           Quitar
         </button>
       </div>
+
+      <label className="flex min-h-11 items-center gap-2">
+        <span className="text-sm font-medium">Opción</span>
+        <select
+          aria-label={`Opción de ${titulo}`}
+          value={item.opcion}
+          onChange={(e) =>
+            despachar([{ tipo: "opcion", productoId: id, opcion: Number(e.target.value) }])
+          }
+          className={CAMPO}
+        >
+          {Array.from({ length: Math.min(opciones + 1, MAX_OPCIONES) }, (_, n) => n + 1).map(
+            (n) => (
+              <option key={n} value={n}>
+                {n > opciones ? `Opción ${n} (nueva)` : `Opción ${n}`}
+              </option>
+            ),
+          )}
+        </select>
+      </label>
 
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium">Cantidad</span>

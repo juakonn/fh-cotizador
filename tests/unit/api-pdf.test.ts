@@ -35,6 +35,7 @@ function cotizacion(precioVistoCentavos = 1790000): Borrador {
         agregados: [],
         precioManualCentavos: null,
         desgloseIva: null,
+        opcion: 1,
         precioVistoCentavos,
       },
     ],
