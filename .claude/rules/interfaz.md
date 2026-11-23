@@ -24,9 +24,14 @@ paths:
   `src/lib/acceso.ts`.
 - «Mail al cliente» descarga el PDF y abre el correo del vendedor con `armarMail` (enlace `mailto:`).
   No manda nada por su cuenta: el PDF se adjunta a mano, porque un `mailto:` no lleva archivos.
-- Cada producto tiene un selector «Opción de <título>» (1 a 6, con «Opción n (nueva)» para abrir
-  una más) y el buscador uno de «Agregar a la opción», que decide dónde cae lo próximo que se agregue.
-  Con dos o más opciones, la barra muestra el total de cada una en vez de un total sumado.
+- Cada producto tiene un selector «Opción de <título>» y el buscador uno de «Agregar a la opción»,
+  que decide dónde cae lo próximo que se agregue. Las dos listas salen de `opcionesParaElegir` y
+  `etiquetaDeOpcion` (`src/lib/cotizacion/opciones.ts`): «Base (va en todas)», las opciones ya usadas
+  y una «Opción n (nueva)», hasta `MAX_OPCIONES`.
+- La opción 0 es la base: lo que va igual en todas las alternativas (el tractor, la pala, la zorra) y
+  suma en todos los totales. De 1 a 6 van las alternativas, de las que el cliente elige una. Con dos o
+  más alternativas, la barra muestra la base aparte y el total de cada opción —ya con la base dentro—
+  en vez de un total sumado.
 - Las acciones del reducer apuntan al `itemId` de la línea, no al producto: el mismo tractor puede
   estar en varias opciones. `actualizarPrecio` es la excepción (viene del precio de la web y alcanza
   a todas las líneas de ese producto).

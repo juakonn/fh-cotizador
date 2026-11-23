@@ -54,8 +54,16 @@ export function armarMail(
   const productos: string[] = [];
   if (hayOpciones) {
     // Con opciones el mail las lista una abajo de la otra, cada una con su total.
+    const base = totales.lineas.filter((l) => l.opcion === 0);
+    if (base.length > 0) {
+      productos.push("", `En todas las opciones — ${formatearUSD(totales.baseCentavos)}`);
+      for (const l of base) productos.push(renglon(l));
+    }
     for (const o of totales.opciones) {
-      productos.push("", `Opción ${o.numero} — ${formatearUSD(o.totalCentavos)}`);
+      productos.push(
+        "",
+        `Opción ${o.numero}${base.length > 0 ? " (con todo lo de arriba)" : ""} — ${formatearUSD(o.totalCentavos)}`,
+      );
       for (const l of totales.lineas.filter((x) => x.opcion === o.numero))
         productos.push(renglon(l));
     }

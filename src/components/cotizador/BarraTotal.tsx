@@ -53,6 +53,7 @@ export function BarraTotal({
     totalCentavos: 0,
     tomaCentavos: 0,
     saldoCentavos: 0,
+    baseCentavos: 0,
     opciones: [],
     iva: "exento" as const,
   };
@@ -178,9 +179,14 @@ export function BarraTotal({
           </p>
           {calculo.ok && calculo.totales.opciones.length > 1 ? (
             <p className="text-sm text-texto-suave">
-              {calculo.totales.opciones
-                .map((o) => `Opción ${o.numero}: ${formatearUSD(o.totalCentavos)}`)
-                .join(" · ")}
+              {[
+                ...(calculo.totales.baseCentavos > 0
+                  ? [`Base ${formatearUSD(calculo.totales.baseCentavos)}`]
+                  : []),
+                ...calculo.totales.opciones.map(
+                  (o) => `Opción ${o.numero}: ${formatearUSD(o.totalCentavos)}`,
+                ),
+              ].join(" · ")}
             </p>
           ) : null}
           {calculo.ok && calculo.totales.tomaCentavos > 0 ? (

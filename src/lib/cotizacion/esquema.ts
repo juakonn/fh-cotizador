@@ -58,7 +58,7 @@ export const esquemaItem = z.object({
   agregados: z.array(z.string().trim().min(1).max(120)).max(6).default([]),
   precioManualCentavos: z.number().int().positive().max(100_000_000).nullable().default(null),
   desgloseIva: esquemaDesgloseIva.nullable().default(null),
-  opcion: z.number().int().min(1).max(6).default(1),
+  opcion: z.number().int().min(0).max(6).default(1),
 });
 
 /** Un borrador guardado antes de los ids (o manipulado) puede traerlos repetidos o en 0: se

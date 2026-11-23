@@ -44,7 +44,7 @@ export type Item = {
   precioManualCentavos: number | null;
   // Reparto del precio unitario entre la parte exenta y la que lleva IVA (combos).
   desgloseIva: DesgloseIva | null;
-  // Alternativa a la que pertenece el producto. Con más de una, el cliente elige una.
+  // 0 = base (va en todas y suma siempre). 1 a 6 = alternativas: el cliente elige una.
   opcion: number;
 };
 
@@ -81,7 +81,7 @@ export type LineaCalculada = {
   opcion: number;
 };
 
-// Cada alternativa con su total, para comparar al pie del PDF.
+/** Cada alternativa con lo que sale en total: lo suyo más la base. */
 export type OpcionCalculada = { numero: number; totalCentavos: number };
 
 export type Totales = {
@@ -93,7 +93,9 @@ export type Totales = {
   tomaCentavos: number;
   // Lo que queda por pagar: total menos la toma (negativo = queda a favor del cliente).
   saldoCentavos: number;
-  // Con más de una, son alternativas: el total de arriba no se suma, se elige una.
+  // Lo que va en todas las alternativas (los ítems de la opción 0).
+  baseCentavos: number;
+  // Alternativas a elegir, ya con la base sumada. Con dos o más, el PDF compara en vez de sumar.
   opciones: OpcionCalculada[];
   iva: "exento" | "incluido" | "mixto";
 };

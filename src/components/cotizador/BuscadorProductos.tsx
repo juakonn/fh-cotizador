@@ -3,7 +3,8 @@
 import { useId, useMemo, useState } from "react";
 import type { Producto } from "@/lib/catalogo/normalizar";
 import { sugerirDesgloseIva } from "@/lib/cotizacion/desgloseIva";
-import { type Accion, MAX_OPCIONES } from "@/lib/cotizacion/reducer";
+import { etiquetaDeOpcion, opcionesParaElegir } from "@/lib/cotizacion/opciones";
+import type { Accion } from "@/lib/cotizacion/reducer";
 import { formatearUSD } from "@/lib/dinero/formato";
 import { buscarProductos } from "@/lib/interprete/buscar";
 import { CAMPO, TARJETA } from "./campos";
@@ -55,13 +56,11 @@ export function BuscadorProductos({
             onChange={(e) => setOpcion(Number(e.target.value))}
             className={CAMPO}
           >
-            {Array.from({ length: Math.min(opciones + 1, MAX_OPCIONES) }, (_, n) => n + 1).map(
-              (n) => (
-                <option key={n} value={n}>
-                  {n > opciones ? `Opción ${n} (nueva)` : `Opción ${n}`}
-                </option>
-              ),
-            )}
+            {opcionesParaElegir(opciones).map((n) => (
+              <option key={n} value={n}>
+                {etiquetaDeOpcion(n, opciones)}
+              </option>
+            ))}
           </select>
         </label>
       ) : null}

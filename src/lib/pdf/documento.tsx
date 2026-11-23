@@ -398,7 +398,11 @@ function HojaProducto({
     ) : null;
   return (
     <View style={s.producto} break={!primera}>
-      {hayOpciones ? <Text style={s.etiquetaOpcion}>{`OPCIÓN ${linea.opcion}`}</Text> : null}
+      {hayOpciones ? (
+        <Text style={s.etiquetaOpcion}>
+          {linea.opcion === 0 ? "INCLUIDO EN TODAS LAS OPCIONES" : `OPCIÓN ${linea.opcion}`}
+        </Text>
+      ) : null}
       <Text style={s.productoTitulo}>{linea.titulo}</Text>
       <View style={s.barraChica} />
       {dosColumnas ? (
@@ -442,6 +446,7 @@ export function DocumentoCotizacion(datos: DatosPdf) {
   const celular = celularDelVendedor(emisor.vendedorNombre, emisor.vendedorCelular);
   const plan = calcularPlanDePago(totales.saldoCentavos, borrador.financiacion);
   const hayOpciones = totales.opciones.length > 1;
+  const hayBase = totales.baseCentavos > 0;
   const hayTractor = totales.lineas.some(
     (l) => datos.productos.find((p) => p.id === l.productoId)?.esTractor,
   );
@@ -506,13 +511,25 @@ export function DocumentoCotizacion(datos: DatosPdf) {
               {hayOpciones ? (
                 <>
                   <Text style={s.resumenTitulo}>Opciones</Text>
+                  {hayBase ? (
+                    <View style={s.resumenFila}>
+                      <Text style={s.resumenProducto}>Base (va en todas)</Text>
+                      <Text style={s.resumenImporte}>{formatearUSD(totales.baseCentavos)}</Text>
+                    </View>
+                  ) : null}
                   {totales.opciones.map((o) => (
                     <View key={o.numero} style={s.resumenFila}>
-                      <Text style={s.resumenProducto}>{`Opción ${o.numero}`}</Text>
+                      <Text style={s.resumenProducto}>
+                        {hayBase ? `Con opción ${o.numero}` : `Opción ${o.numero}`}
+                      </Text>
                       <Text style={s.resumenImporte}>{formatearUSD(o.totalCentavos)}</Text>
                     </View>
                   ))}
-                  <Text style={s.letras}>Son alternativas: el cliente elige una.</Text>
+                  <Text style={s.letras}>
+                    {hayBase
+                      ? "Cada total incluye la base más esa opción: se elige una."
+                      : "Son alternativas: el cliente elige una."}
+                  </Text>
                   <Text style={s.iva}>{textoIva(totales.iva)}</Text>
                 </>
               ) : null}

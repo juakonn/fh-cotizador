@@ -54,6 +54,9 @@ export function calcularTotales(borrador: Borrador, catalogo: Producto[]): Resul
   const subtotalCentavos = lineas.reduce((suma, l) => suma + l.netoCentavos, 0);
   const descuentoGeneralCentavos = calcularDescuento(subtotalCentavos, borrador.descuentoGeneral);
   const totalCentavos = subtotalCentavos - descuentoGeneralCentavos;
+  const baseCentavos = lineas
+    .filter((l) => l.opcion === 0)
+    .reduce((suma, l) => suma + l.netoCentavos, 0);
   const tomaCentavos = borrador.tomas
     .slice(0, MAX_TOMAS)
     .reduce((suma, t) => suma + Math.max(0, Math.round(t.centavos)), 0);
@@ -75,13 +78,15 @@ export function calcularTotales(borrador: Borrador, catalogo: Producto[]): Resul
       totalCentavos,
       tomaCentavos,
       saldoCentavos: totalCentavos - tomaCentavos,
-      opciones: [...new Set(lineas.map((l) => l.opcion))]
+      baseCentavos,
+      opciones: [...new Set(lineas.filter((l) => l.opcion > 0).map((l) => l.opcion))]
         .sort((a, b) => a - b)
         .map((numero) => ({
           numero,
-          totalCentavos: lineas
-            .filter((l) => l.opcion === numero)
-            .reduce((suma, l) => suma + l.netoCentavos, 0),
+          // Lo que sale llevando esa alternativa: lo suyo más todo lo que va en la base.
+          totalCentavos:
+            baseCentavos +
+            lineas.filter((l) => l.opcion === numero).reduce((suma, l) => suma + l.netoCentavos, 0),
         })),
       iva,
     },

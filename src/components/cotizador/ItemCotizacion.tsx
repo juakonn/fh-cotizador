@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react";
 import type { Producto } from "@/lib/catalogo/normalizar";
-import { type Accion, MAX_OPCIONES } from "@/lib/cotizacion/reducer";
+import { etiquetaDeOpcion, opcionesParaElegir } from "@/lib/cotizacion/opciones";
+import type { Accion } from "@/lib/cotizacion/reducer";
 import type { DesgloseIva, Item } from "@/lib/cotizacion/tipos";
 import { formatearUSD } from "@/lib/dinero/formato";
 import { BOTON, CAMPO, CampoNumero, SelectorDescuento, TARJETA } from "./campos";
@@ -83,13 +84,11 @@ export function ItemCotizacion({
           }
           className={CAMPO}
         >
-          {Array.from({ length: Math.min(opciones + 1, MAX_OPCIONES) }, (_, n) => n + 1).map(
-            (n) => (
-              <option key={n} value={n}>
-                {n > opciones ? `Opción ${n} (nueva)` : `Opción ${n}`}
-              </option>
-            ),
-          )}
+          {opcionesParaElegir(opciones).map((n) => (
+            <option key={n} value={n}>
+              {etiquetaDeOpcion(n, opciones)}
+            </option>
+          ))}
         </select>
       </label>
 

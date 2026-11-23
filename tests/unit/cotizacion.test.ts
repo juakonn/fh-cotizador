@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { normalizarCatalogo } from "@/lib/catalogo/normalizar";
 import { calcularDescuento, calcularPlanDePago, calcularTotales } from "@/lib/cotizacion/calculo";
 import { esquemaSolicitudPdf } from "@/lib/cotizacion/esquema";
+import { etiquetaDeOpcion, opcionesParaElegir } from "@/lib/cotizacion/opciones";
 import {
   type Borrador,
   crearBorradorVacio,
@@ -307,5 +308,46 @@ describe("opciones alternativas", () => {
     const r = calcularTotales(borrador({ items: [item(FARMTRAC)] }), catalogo);
     if (!r.ok) throw new Error(r.mensaje);
     expect(r.totales.opciones).toEqual([{ numero: 1, totalCentavos: 1790000 }]);
+    expect(r.totales.baseCentavos).toBe(0);
+  });
+  it("la base va en todas las opciones y suma en cada total", () => {
+    const b = borrador({
+      entrega: { tipo: "inmediata" },
+      items: [
+        { ...item(FARMTRAC), opcion: 0 },
+        { ...item(PALA_554), opcion: 1 },
+        { ...item(RETRO), opcion: 2 },
+      ],
+    });
+    const r = calcularTotales(b, catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.baseCentavos).toBe(1790000);
+    expect(r.totales.opciones).toEqual([
+      { numero: 1, totalCentavos: 1790000 + 730000 },
+      { numero: 2, totalCentavos: 1790000 + 590000 },
+    ]);
+  });
+  it("una base sin alternativas no inventa opciones", () => {
+    const b = borrador({
+      entrega: { tipo: "inmediata" },
+      items: [{ ...item(FARMTRAC), opcion: 0 }],
+    });
+    const r = calcularTotales(b, catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.opciones).toEqual([]);
+    expect(r.totales.totalCentavos).toBe(1790000);
+  });
+});
+
+describe("selector de opciones", () => {
+  it("ofrece la base, las usadas y una nueva", () => {
+    expect(opcionesParaElegir(1)).toEqual([0, 1, 2]);
+    expect(opcionesParaElegir(3)).toEqual([0, 1, 2, 3, 4]);
+    expect(opcionesParaElegir(6)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+  it("nombra la base y marca la opción nueva", () => {
+    expect(etiquetaDeOpcion(0, 2)).toBe("Base (va en todas)");
+    expect(etiquetaDeOpcion(2, 2)).toBe("Opción 2");
+    expect(etiquetaDeOpcion(3, 2)).toBe("Opción 3 (nueva)");
   });
 });

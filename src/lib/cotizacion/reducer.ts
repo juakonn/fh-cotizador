@@ -104,7 +104,7 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
   switch (a.tipo) {
     case "agregar": {
       // La misma máquina puede repetirse en otra opción: la línea se identifica por producto + opción.
-      const opcion = acotar(a.opcion ?? 1, 1, MAX_OPCIONES);
+      const opcion = acotar(a.opcion ?? 1, 0, MAX_OPCIONES);
       const existe = b.items.some((i) => i.productoId === a.producto.id && i.opcion === opcion);
       if (existe) {
         return {
@@ -213,7 +213,7 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
       return {
         ...b,
         items: b.items.map((i) =>
-          i.id === a.itemId ? { ...i, opcion: acotar(a.opcion, 1, MAX_OPCIONES) } : i,
+          i.id === a.itemId ? { ...i, opcion: acotar(a.opcion, 0, MAX_OPCIONES) } : i,
         ),
       };
     case "desgloseIva":
