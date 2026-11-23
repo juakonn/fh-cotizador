@@ -1178,6 +1178,8 @@ export type Entrega =
   | { tipo: "texto"; texto: string };
 
 export type Item = {
+  // Identifica la línea de la cotización: el mismo producto puede estar en varias opciones.
+  id: number;
   productoId: number;
   cantidad: number;
   descuento: Descuento | null;
@@ -1214,6 +1216,7 @@ export type Emisor = {
 };
 
 export type LineaCalculada = {
+  itemId: number;
   productoId: number;
   titulo: string;
   cantidad: number;
@@ -1268,6 +1271,7 @@ export function crearEmisorPorDefecto(): Emisor {
 `src/lib/cotizacion/esquema.ts`
 ```ts
 import { z } from "zod";
+import type { Borrador } from "./tipos";
 
 const esquemaDescuento = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("porcentaje"), valor: z.number().gt(0).max(100) }),
@@ -1315,6 +1319,7 @@ const esquemaEntrega = z.discriminatedUnion("tipo", [
 ]);
 
 export const esquemaItem = z.object({
+  id: z.number().int().nonnegative().default(0),
   productoId: z.number().int().positive(),
   cantidad: z.number().int().min(1).max(99),
   descuento: esquemaDescuento.nullable(),
@@ -1327,6 +1332,23 @@ export const esquemaItem = z.object({
   desgloseIva: esquemaDesgloseIva.nullable().default(null),
   opcion: z.number().int().min(1).max(6).default(1),
 });
+
+/** Un borrador guardado antes de los ids (o manipulado) puede traerlos repetidos o en 0: se
+ *  renumeran al leerlo para que cada línea tenga el suyo. */
+export function conIdsUnicos(borrador: Borrador): Borrador {
+  const vistos = new Set<number>();
+  let proximo = 1;
+  const items = borrador.items.map((i) => {
+    if (i.id > 0 && !vistos.has(i.id)) {
+      vistos.add(i.id);
+      return i;
+    }
+    while (vistos.has(proximo)) proximo += 1;
+    vistos.add(proximo);
+    return { ...i, id: proximo };
+  });
+  return { ...borrador, items };
+}
 
 export const esquemaBorrador = z.object({
   version: z.literal(1),
@@ -1408,8 +1430,11 @@ const FARMTRAC = 50605744423200; // U$S 17.900, exento
 const PALA_554 = 50404913873184; // U$S 7.300, etiqueta iva-incluido
 const RETRO = 49362879217952; // U$S 5.900, sin etiqueta: sospecha de IVA
 
+let proximoId = 0;
 function item(productoId: number, extra: Partial<Item> = {}): Item {
+  proximoId += 1;
   return {
+    id: proximoId,
     productoId,
     cantidad: 1,
     descuento: null,
@@ -1605,6 +1630,7 @@ describe("precio puesto a mano", () => {
       ...base,
       items: [
         {
+          id: 1,
           productoId: FARMTRAC,
           cantidad: 2,
           descuento: null,
@@ -1739,10 +1765,10 @@ export type Accion =
       desgloseIva?: DesgloseIva | null;
       opcion?: number;
     }
-  | { tipo: "opcion"; productoId: number; opcion: number }
-  | { tipo: "quitar"; productoId: number }
-  | { tipo: "cantidad"; productoId: number; cantidad: number }
-  | { tipo: "descuentoItem"; productoId: number; descuento: Descuento | null }
+  | { tipo: "opcion"; itemId: number; opcion: number }
+  | { tipo: "quitar"; itemId: number }
+  | { tipo: "cantidad"; itemId: number; cantidad: number }
+  | { tipo: "descuentoItem"; itemId: number; descuento: Descuento | null }
   | { tipo: "descuentoGeneral"; descuento: Descuento | null }
   | { tipo: "validez"; dias: number }
   | { tipo: "entrega"; entrega: Entrega | null }
@@ -1751,13 +1777,13 @@ export type Accion =
   | { tipo: "quitarToma"; indice: number }
   | { tipo: "tipoDocumento"; valor: TipoDocumento }
   | { tipo: "cliente"; cliente: Cliente | null }
-  | { tipo: "ocultarLinea"; productoId: number; lineaId: string; oculta: boolean }
-  | { tipo: "mostrarFoto"; productoId: number; mostrar: boolean }
+  | { tipo: "ocultarLinea"; itemId: number; lineaId: string; oculta: boolean }
+  | { tipo: "mostrarFoto"; itemId: number; mostrar: boolean }
   | { tipo: "actualizarPrecio"; productoId: number; precioCentavos: number }
-  | { tipo: "precioManual"; productoId: number; centavos: number | null }
-  | { tipo: "desgloseIva"; productoId: number; desglose: DesgloseIva | null }
-  | { tipo: "agregado"; productoId: number; texto: string }
-  | { tipo: "quitarAgregado"; productoId: number; indice: number }
+  | { tipo: "precioManual"; itemId: number; centavos: number | null }
+  | { tipo: "desgloseIva"; itemId: number; desglose: DesgloseIva | null }
+  | { tipo: "agregado"; itemId: number; texto: string }
+  | { tipo: "quitarAgregado"; itemId: number; indice: number }
   | { tipo: "nota"; texto: string }
   | { tipo: "quitarNota"; indice: number }
   | { tipo: "nuevo" }
@@ -1847,6 +1873,7 @@ describe("aplicar", () => {
     b = aplicar(b, { tipo: "agregar", producto: PALA, cantidad: 1 });
     expect(b.items).toEqual([
       {
+        id: 1,
         productoId: PALA.id,
         cantidad: 2,
         descuento: null,
@@ -1856,16 +1883,17 @@ describe("aplicar", () => {
         agregados: [],
         precioManualCentavos: null,
         desgloseIva: null,
+        opcion: 1,
       },
     ]);
   });
   it("acota la cantidad a 1–99 y la validez a 1–365, y quita productos", () => {
     let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
-    b = aplicar(b, { tipo: "cantidad", productoId: FARMTRAC.id, cantidad: 500 });
+    b = aplicar(b, { tipo: "cantidad", itemId: 1, cantidad: 500 });
     expect(b.items[0].cantidad).toBe(99);
     b = aplicar(b, { tipo: "validez", dias: 0 });
     expect(b.validezDias).toBe(1);
-    b = aplicar(b, { tipo: "quitar", productoId: FARMTRAC.id });
+    b = aplicar(b, { tipo: "quitar", itemId: 1 });
     expect(b.items).toEqual([]);
   });
   it("oculta y vuelve a mostrar una línea de la descripción sin duplicarla", () => {
@@ -1880,7 +1908,7 @@ describe("aplicar", () => {
     for (const id of deVenta) expect(alAgregar).toContain(id);
     // Las medidas y el peso entran aunque estén al final de la ficha.
     expect(visibles.some((l) => /capacidad de 1.530 kg/i.test(l.texto))).toBe(true);
-    const ocultar = { tipo: "ocultarLinea", productoId: FARMTRAC.id, lineaId: "L12" } as const;
+    const ocultar = { tipo: "ocultarLinea", itemId: 1, lineaId: "L12" } as const;
     b = aplicar(b, { ...ocultar, oculta: true });
     b = aplicar(b, { ...ocultar, oculta: true });
     expect(b.items[0].lineasOcultas).toEqual([...alAgregar, "L12"]);
@@ -1946,21 +1974,21 @@ describe("persistencia", () => {
 describe("precio a mano y detalles escritos", () => {
   it("cambia el precio del ítem y vuelve al de la web", () => {
     let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
-    b = aplicar(b, { tipo: "precioManual", productoId: FARMTRAC.id, centavos: 1650000 });
+    b = aplicar(b, { tipo: "precioManual", itemId: 1, centavos: 1650000 });
     expect(b.items[0].precioManualCentavos).toBe(1650000);
-    b = aplicar(b, { tipo: "precioManual", productoId: FARMTRAC.id, centavos: null });
+    b = aplicar(b, { tipo: "precioManual", itemId: 1, centavos: null });
     expect(b.items[0].precioManualCentavos).toBeNull();
   });
   it("suma detalles escritos, ignora los vacíos, corta en 6 y los saca por posición", () => {
     let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
-    b = aplicar(b, { tipo: "agregado", productoId: FARMTRAC.id, texto: "  Plato con cadenas  " });
-    b = aplicar(b, { tipo: "agregado", productoId: FARMTRAC.id, texto: "   " });
+    b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "  Plato con cadenas  " });
+    b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "   " });
     expect(b.items[0].agregados).toEqual(["Plato con cadenas"]);
     for (let i = 0; i < 8; i++) {
-      b = aplicar(b, { tipo: "agregado", productoId: FARMTRAC.id, texto: `extra ${i}` });
+      b = aplicar(b, { tipo: "agregado", itemId: 1, texto: `extra ${i}` });
     }
     expect(b.items[0].agregados.length).toBe(6);
-    b = aplicar(b, { tipo: "quitarAgregado", productoId: FARMTRAC.id, indice: 0 });
+    b = aplicar(b, { tipo: "quitarAgregado", itemId: 1, indice: 0 });
     expect(b.items[0].agregados[0]).toBe("extra 0");
   });
 });
@@ -1975,6 +2003,31 @@ describe("toma de máquinas", () => {
     b = aplicar(b, { tipo: "toma", detalle: "Rastra", centavos: 90000 });
     b = aplicar(b, { tipo: "quitarToma", indice: 0 });
     expect(b.tomas).toEqual([{ detalle: "Rastra", centavos: 90000 }]);
+  });
+});
+
+describe("el mismo producto en varias opciones", () => {
+  it("agregado en otra opción abre una línea nueva, no suma cantidad", () => {
+    let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
+    b = aplicar(b, { tipo: "agregar", producto: FARMTRAC, cantidad: 1, opcion: 2 });
+    expect(b.items).toHaveLength(2);
+    expect(b.items.map((i) => [i.id, i.productoId, i.opcion, i.cantidad])).toEqual([
+      [1, FARMTRAC.id, 1, 1],
+      [2, FARMTRAC.id, 2, 1],
+    ]);
+    // En la misma opción sí suma.
+    b = aplicar(b, { tipo: "agregar", producto: FARMTRAC, cantidad: 1, opcion: 2 });
+    expect(b.items).toHaveLength(2);
+    expect(b.items[1].cantidad).toBe(2);
+  });
+  it("cada línea se edita y se quita por separado", () => {
+    let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
+    b = aplicar(b, { tipo: "agregar", producto: FARMTRAC, cantidad: 1, opcion: 2 });
+    b = aplicar(b, { tipo: "precioManual", itemId: 2, centavos: 1650000 });
+    expect(b.items[0].precioManualCentavos).toBeNull();
+    expect(b.items[1].precioManualCentavos).toBe(1650000);
+    b = aplicar(b, { tipo: "quitar", itemId: 1 });
+    expect(b.items.map((i) => i.id)).toEqual([2]);
   });
 });
 ```
@@ -2208,7 +2261,7 @@ describe("descuentos y precio final", () => {
   });
   it("«5% en el tractor» descuenta solo el tractor", () => {
     expect(ok("5% en el tractor", conItems(DF554, PALA_554)).acciones).toEqual([
-      { tipo: "descuentoItem", productoId: DF554, descuento: { tipo: "porcentaje", valor: 5 } },
+      { tipo: "descuentoItem", itemId: 1, descuento: { tipo: "porcentaje", valor: 5 } },
     ]);
   });
   it("«dejalo en 23.000» calcula el descuento general que falta", () => {
@@ -2258,6 +2311,7 @@ describe("cliente", () => {
           razonSocial: "Agro Ejemplo S.A.",
           rut: "211234560019",
           contacto: "",
+          email: "",
         },
       },
     ]);
@@ -2268,7 +2322,13 @@ describe("cliente", () => {
     expect(r.acciones).toEqual([
       {
         tipo: "cliente",
-        cliente: { tipo: "persona", nombre: "Juan Pérez", cedula: "12345672", contacto: "" },
+        cliente: {
+          tipo: "persona",
+          nombre: "Juan Pérez",
+          cedula: "12345672",
+          contacto: "",
+          email: "",
+        },
       },
     ]);
     expect(r.resumen).toEqual(["Cliente: Juan Pérez (C.I. 1.234.567-2)"]);
@@ -2278,12 +2338,12 @@ describe("cliente", () => {
 describe("quitar y cantidad", () => {
   it("«sacá la pala» quita la pala de la cotización", () => {
     expect(ok("sacá la pala", conItems(DF554, PALA_554)).acciones).toEqual([
-      { tipo: "quitar", productoId: PALA_554 },
+      { tipo: "quitar", itemId: 2 },
     ]);
   });
   it("«2 unidades de la pala» cambia la cantidad", () => {
     expect(ok("2 unidades de la pala", conItems(DF554, PALA_554)).acciones).toEqual([
-      { tipo: "cantidad", productoId: PALA_554, cantidad: 2 },
+      { tipo: "cantidad", itemId: 2, cantidad: 2 },
     ]);
   });
 });

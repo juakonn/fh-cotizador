@@ -56,7 +56,8 @@ no es ese, se edita en la tarjeta del producto, y «Sin reparto» lo saca.
 ## Varias opciones para el mismo cliente
 
 Si al cliente le querés mostrar alternativas (por ejemplo, tres tractores distintos), en cada producto
-elegís **Opción 1, 2 o 3**. El PDF encabeza cada hoja con «OPCIÓN n» y al pie compara los totales:
+elegís **Opción 1, 2 o 3**. En el buscador hay un «Agregar a» para elegir a qué opción va lo próximo,
+así podés repetir el mismo tractor en dos opciones con herramientas distintas. El PDF encabeza cada hoja con «OPCIÓN n» y al pie compara los totales:
 «Opción 1 — U$S 17.300, Opción 2 — U$S 13.700…», aclarando que se elige una. El mail al cliente sale
 con la misma lista. Con opciones no se escriben la toma ni las cuotas, porque dependen de cuál elija.
 

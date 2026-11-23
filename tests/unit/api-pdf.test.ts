@@ -27,6 +27,7 @@ function cotizacion(precioVistoCentavos = 1790000): Borrador {
     ...crearBorradorVacio(),
     items: [
       {
+        id: 1,
         productoId: FARMTRAC,
         cantidad: 1,
         descuento: null,

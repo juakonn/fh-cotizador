@@ -46,6 +46,7 @@ function proforma(): Borrador {
     },
     items: [
       {
+        id: 1,
         productoId: FARMTRAC,
         cantidad: 1,
         descuento: null,
@@ -58,6 +59,7 @@ function proforma(): Borrador {
         opcion: 1,
       },
       {
+        id: 2,
         productoId: PALA_554,
         cantidad: 1,
         descuento: { tipo: "porcentaje", valor: 5 },
@@ -214,6 +216,7 @@ describe("PDF de la factura proforma", () => {
       notas: [],
       items: [
         {
+          id: 3,
           productoId: FARMTRAC,
           cantidad: 1,
           descuento: null,
@@ -303,6 +306,7 @@ describe("PDF de la factura proforma", () => {
       notas: [],
       items: [
         {
+          id: 4,
           productoId: combo.id,
           cantidad: 1,
           descuento: null,
@@ -416,6 +420,7 @@ describe("peso del PDF", () => {
       items: [
         ...base.items,
         {
+          id: 5,
           productoId: RETRO,
           cantidad: 1,
           descuento: null,

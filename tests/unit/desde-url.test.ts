@@ -14,6 +14,7 @@ const BORRADOR: Borrador = {
   },
   items: [
     {
+      id: 1,
       productoId: 10234324451616,
       cantidad: 1,
       descuento: null,

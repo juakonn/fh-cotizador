@@ -25,4 +25,6 @@ paths:
   `importante: false` y arrancan ocultas en la cotización; la ficha técnica queda visible.
 - Los tests usan `tests/fixtures/productos-shopify.json` (muestra real del 2026-09-11, con la etiqueta
   `iva-incluido` agregada a las dos "Palas frontales para DF 554"). Nunca se testea contra la web.
+- El membrete se edita con `scripts`/sharp cuando cambia un dato del pie (teléfonos): el texto está
+  dentro del JPG, no en el código.
 - Los scripts son `.mts`, se corren con `tsx` y no importan `src/lib/pdf/**`.

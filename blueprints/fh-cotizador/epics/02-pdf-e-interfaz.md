@@ -810,6 +810,7 @@ function proforma(): Borrador {
     },
     items: [
       {
+        id: 1,
         productoId: FARMTRAC,
         cantidad: 1,
         descuento: null,
@@ -822,6 +823,7 @@ function proforma(): Borrador {
         opcion: 1,
       },
       {
+        id: 2,
         productoId: PALA_554,
         cantidad: 1,
         descuento: { tipo: "porcentaje", valor: 5 },
@@ -978,6 +980,7 @@ describe("PDF de la factura proforma", () => {
       notas: [],
       items: [
         {
+          id: 3,
           productoId: FARMTRAC,
           cantidad: 1,
           descuento: null,
@@ -1067,6 +1070,7 @@ describe("PDF de la factura proforma", () => {
       notas: [],
       items: [
         {
+          id: 4,
           productoId: combo.id,
           cantidad: 1,
           descuento: null,
@@ -1180,6 +1184,7 @@ describe("peso del PDF", () => {
       items: [
         ...base.items,
         {
+          id: 5,
           productoId: RETRO,
           cantidad: 1,
           descuento: null,
@@ -1317,6 +1322,7 @@ function cotizacion(precioVistoCentavos = 1790000): Borrador {
     ...crearBorradorVacio(),
     items: [
       {
+        id: 1,
         productoId: FARMTRAC,
         cantidad: 1,
         descuento: null,
@@ -1324,6 +1330,8 @@ function cotizacion(precioVistoCentavos = 1790000): Borrador {
         mostrarFoto: true,
         agregados: [],
         precioManualCentavos: null,
+        desgloseIva: null,
+        opcion: 1,
         precioVistoCentavos,
       },
     ],
@@ -1464,6 +1472,7 @@ tarjetas `bg-superficie rounded-xl border border-borde p-4`, controles de 44px o
 | DatosCliente | tipo de cliente | radios | `Sin cliente`, `Empresa`, `Persona` |
 | DatosCliente | campos | textbox | `Razón social`, `RUT (opcional)` (empresa) · `Nombre`, `Cédula (opcional)` (persona) · `Atención (opcional)`, `Mail del cliente (opcional)` |
 | BuscadorProductos | búsqueda | searchbox (`input type="search"`) | `Buscar producto` |
+| BuscadorProductos | opción destino | combobox | `Agregar a la opción` (con productos cargados) |
 | BuscadorProductos | cada resultado | button | `<título> · <U$S precio>` (más «Revisar IVA» si `sospechaIva`) |
 | ItemCotizacion | cantidad | buttons | `Menos uno <título>`, `Más uno <título>` |
 | ItemCotizacion | quitar | button | `Quitar <título>` |

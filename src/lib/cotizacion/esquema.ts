@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Borrador } from "./tipos";
 
 const esquemaDescuento = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("porcentaje"), valor: z.number().gt(0).max(100) }),
@@ -46,6 +47,7 @@ const esquemaEntrega = z.discriminatedUnion("tipo", [
 ]);
 
 export const esquemaItem = z.object({
+  id: z.number().int().nonnegative().default(0),
   productoId: z.number().int().positive(),
   cantidad: z.number().int().min(1).max(99),
   descuento: esquemaDescuento.nullable(),
@@ -58,6 +60,23 @@ export const esquemaItem = z.object({
   desgloseIva: esquemaDesgloseIva.nullable().default(null),
   opcion: z.number().int().min(1).max(6).default(1),
 });
+
+/** Un borrador guardado antes de los ids (o manipulado) puede traerlos repetidos o en 0: se
+ *  renumeran al leerlo para que cada línea tenga el suyo. */
+export function conIdsUnicos(borrador: Borrador): Borrador {
+  const vistos = new Set<number>();
+  let proximo = 1;
+  const items = borrador.items.map((i) => {
+    if (i.id > 0 && !vistos.has(i.id)) {
+      vistos.add(i.id);
+      return i;
+    }
+    while (vistos.has(proximo)) proximo += 1;
+    vistos.add(proximo);
+    return { ...i, id: proximo };
+  });
+  return { ...borrador, items };
+}
 
 export const esquemaBorrador = z.object({
   version: z.literal(1),

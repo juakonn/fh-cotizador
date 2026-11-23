@@ -44,6 +44,7 @@ describe("aplicar", () => {
     b = aplicar(b, { tipo: "agregar", producto: PALA, cantidad: 1 });
     expect(b.items).toEqual([
       {
+        id: 1,
         productoId: PALA.id,
         cantidad: 2,
         descuento: null,
@@ -59,11 +60,11 @@ describe("aplicar", () => {
   });
   it("acota la cantidad a 1–99 y la validez a 1–365, y quita productos", () => {
     let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
-    b = aplicar(b, { tipo: "cantidad", productoId: FARMTRAC.id, cantidad: 500 });
+    b = aplicar(b, { tipo: "cantidad", itemId: 1, cantidad: 500 });
     expect(b.items[0].cantidad).toBe(99);
     b = aplicar(b, { tipo: "validez", dias: 0 });
     expect(b.validezDias).toBe(1);
-    b = aplicar(b, { tipo: "quitar", productoId: FARMTRAC.id });
+    b = aplicar(b, { tipo: "quitar", itemId: 1 });
     expect(b.items).toEqual([]);
   });
   it("oculta y vuelve a mostrar una línea de la descripción sin duplicarla", () => {
@@ -78,7 +79,7 @@ describe("aplicar", () => {
     for (const id of deVenta) expect(alAgregar).toContain(id);
     // Las medidas y el peso entran aunque estén al final de la ficha.
     expect(visibles.some((l) => /capacidad de 1.530 kg/i.test(l.texto))).toBe(true);
-    const ocultar = { tipo: "ocultarLinea", productoId: FARMTRAC.id, lineaId: "L12" } as const;
+    const ocultar = { tipo: "ocultarLinea", itemId: 1, lineaId: "L12" } as const;
     b = aplicar(b, { ...ocultar, oculta: true });
     b = aplicar(b, { ...ocultar, oculta: true });
     expect(b.items[0].lineasOcultas).toEqual([...alAgregar, "L12"]);
@@ -144,21 +145,21 @@ describe("persistencia", () => {
 describe("precio a mano y detalles escritos", () => {
   it("cambia el precio del ítem y vuelve al de la web", () => {
     let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
-    b = aplicar(b, { tipo: "precioManual", productoId: FARMTRAC.id, centavos: 1650000 });
+    b = aplicar(b, { tipo: "precioManual", itemId: 1, centavos: 1650000 });
     expect(b.items[0].precioManualCentavos).toBe(1650000);
-    b = aplicar(b, { tipo: "precioManual", productoId: FARMTRAC.id, centavos: null });
+    b = aplicar(b, { tipo: "precioManual", itemId: 1, centavos: null });
     expect(b.items[0].precioManualCentavos).toBeNull();
   });
   it("suma detalles escritos, ignora los vacíos, corta en 6 y los saca por posición", () => {
     let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
-    b = aplicar(b, { tipo: "agregado", productoId: FARMTRAC.id, texto: "  Plato con cadenas  " });
-    b = aplicar(b, { tipo: "agregado", productoId: FARMTRAC.id, texto: "   " });
+    b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "  Plato con cadenas  " });
+    b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "   " });
     expect(b.items[0].agregados).toEqual(["Plato con cadenas"]);
     for (let i = 0; i < 8; i++) {
-      b = aplicar(b, { tipo: "agregado", productoId: FARMTRAC.id, texto: `extra ${i}` });
+      b = aplicar(b, { tipo: "agregado", itemId: 1, texto: `extra ${i}` });
     }
     expect(b.items[0].agregados.length).toBe(6);
-    b = aplicar(b, { tipo: "quitarAgregado", productoId: FARMTRAC.id, indice: 0 });
+    b = aplicar(b, { tipo: "quitarAgregado", itemId: 1, indice: 0 });
     expect(b.items[0].agregados[0]).toBe("extra 0");
   });
 });
@@ -173,5 +174,30 @@ describe("toma de máquinas", () => {
     b = aplicar(b, { tipo: "toma", detalle: "Rastra", centavos: 90000 });
     b = aplicar(b, { tipo: "quitarToma", indice: 0 });
     expect(b.tomas).toEqual([{ detalle: "Rastra", centavos: 90000 }]);
+  });
+});
+
+describe("el mismo producto en varias opciones", () => {
+  it("agregado en otra opción abre una línea nueva, no suma cantidad", () => {
+    let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
+    b = aplicar(b, { tipo: "agregar", producto: FARMTRAC, cantidad: 1, opcion: 2 });
+    expect(b.items).toHaveLength(2);
+    expect(b.items.map((i) => [i.id, i.productoId, i.opcion, i.cantidad])).toEqual([
+      [1, FARMTRAC.id, 1, 1],
+      [2, FARMTRAC.id, 2, 1],
+    ]);
+    // En la misma opción sí suma.
+    b = aplicar(b, { tipo: "agregar", producto: FARMTRAC, cantidad: 1, opcion: 2 });
+    expect(b.items).toHaveLength(2);
+    expect(b.items[1].cantidad).toBe(2);
+  });
+  it("cada línea se edita y se quita por separado", () => {
+    let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
+    b = aplicar(b, { tipo: "agregar", producto: FARMTRAC, cantidad: 1, opcion: 2 });
+    b = aplicar(b, { tipo: "precioManual", itemId: 2, centavos: 1650000 });
+    expect(b.items[0].precioManualCentavos).toBeNull();
+    expect(b.items[1].precioManualCentavos).toBe(1650000);
+    b = aplicar(b, { tipo: "quitar", itemId: 1 });
+    expect(b.items.map((i) => i.id)).toEqual([2]);
   });
 });

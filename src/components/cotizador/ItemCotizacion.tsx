@@ -21,7 +21,7 @@ export function ItemCotizacion({
   const [abierta, setAbierta] = useState(false);
   const [agregado, setAgregado] = useState("");
   const idAgregado = useId();
-  const id = item.productoId;
+  const id = item.id;
 
   if (!producto) {
     return (
@@ -30,7 +30,7 @@ export function ItemCotizacion({
         <button
           type="button"
           className={`${BOTON} mt-2`}
-          onClick={() => despachar([{ tipo: "quitar", productoId: id }])}
+          onClick={() => despachar([{ tipo: "quitar", itemId: id }])}
         >
           Quitar producto
         </button>
@@ -44,7 +44,7 @@ export function ItemCotizacion({
   const precioCentavos = item.precioManualCentavos ?? producto.precioCentavos;
   const agregarDetalle = () => {
     if (!agregado.trim()) return;
-    despachar([{ tipo: "agregado", productoId: id, texto: agregado }]);
+    despachar([{ tipo: "agregado", itemId: id, texto: agregado }]);
     setAgregado("");
   };
 
@@ -67,7 +67,7 @@ export function ItemCotizacion({
           type="button"
           aria-label={`Quitar ${titulo}`}
           className={`${BOTON} shrink-0 text-error`}
-          onClick={() => despachar([{ tipo: "quitar", productoId: id }])}
+          onClick={() => despachar([{ tipo: "quitar", itemId: id }])}
         >
           Quitar
         </button>
@@ -79,7 +79,7 @@ export function ItemCotizacion({
           aria-label={`Opción de ${titulo}`}
           value={item.opcion}
           onChange={(e) =>
-            despachar([{ tipo: "opcion", productoId: id, opcion: Number(e.target.value) }])
+            despachar([{ tipo: "opcion", itemId: id, opcion: Number(e.target.value) }])
           }
           className={CAMPO}
         >
@@ -100,9 +100,7 @@ export function ItemCotizacion({
           aria-label={`Menos uno ${titulo}`}
           className={`${BOTON} w-11 px-0`}
           disabled={item.cantidad <= 1}
-          onClick={() =>
-            despachar([{ tipo: "cantidad", productoId: id, cantidad: item.cantidad - 1 }])
-          }
+          onClick={() => despachar([{ tipo: "cantidad", itemId: id, cantidad: item.cantidad - 1 }])}
         >
           −
         </button>
@@ -112,9 +110,7 @@ export function ItemCotizacion({
           aria-label={`Más uno ${titulo}`}
           className={`${BOTON} w-11 px-0`}
           disabled={item.cantidad >= 99}
-          onClick={() =>
-            despachar([{ tipo: "cantidad", productoId: id, cantidad: item.cantidad + 1 }])
-          }
+          onClick={() => despachar([{ tipo: "cantidad", itemId: id, cantidad: item.cantidad + 1 }])}
         >
           +
         </button>
@@ -128,7 +124,7 @@ export function ItemCotizacion({
             minimo={1}
             maximo={1_000_000}
             alConfirmar={(usd) =>
-              despachar([{ tipo: "precioManual", productoId: id, centavos: Math.round(usd * 100) }])
+              despachar([{ tipo: "precioManual", itemId: id, centavos: Math.round(usd * 100) }])
             }
           />
         </div>
@@ -137,7 +133,7 @@ export function ItemCotizacion({
             type="button"
             aria-label={`Usar el precio de la web de ${titulo}`}
             className={`${BOTON} shrink-0`}
-            onClick={() => despachar([{ tipo: "precioManual", productoId: id, centavos: null }])}
+            onClick={() => despachar([{ tipo: "precioManual", itemId: id, centavos: null }])}
           >
             Precio de la web
           </button>
@@ -158,7 +154,7 @@ export function ItemCotizacion({
                   despachar([
                     {
                       tipo: "desgloseIva",
-                      productoId: id,
+                      itemId: id,
                       desglose: {
                         ...(item.desgloseIva as DesgloseIva),
                         exentoCentavos: Math.round(usd * 100),
@@ -178,7 +174,7 @@ export function ItemCotizacion({
                   despachar([
                     {
                       tipo: "desgloseIva",
-                      productoId: id,
+                      itemId: id,
                       desglose: {
                         ...(item.desgloseIva as DesgloseIva),
                         conIvaCentavos: Math.round(usd * 100),
@@ -198,7 +194,7 @@ export function ItemCotizacion({
             type="button"
             aria-label={`Quitar el reparto del IVA de ${titulo}`}
             className={`${BOTON} w-fit`}
-            onClick={() => despachar([{ tipo: "desgloseIva", productoId: id, desglose: null }])}
+            onClick={() => despachar([{ tipo: "desgloseIva", itemId: id, desglose: null }])}
           >
             Sin reparto
           </button>
@@ -236,9 +232,7 @@ export function ItemCotizacion({
                     type="button"
                     aria-label={`Quitar detalle ${i + 1} de ${titulo}`}
                     className={`${BOTON} shrink-0`}
-                    onClick={() =>
-                      despachar([{ tipo: "quitarAgregado", productoId: id, indice: i }])
-                    }
+                    onClick={() => despachar([{ tipo: "quitarAgregado", itemId: id, indice: i }])}
                   >
                     Quitar
                   </button>
@@ -252,7 +246,7 @@ export function ItemCotizacion({
       <SelectorDescuento
         nombre={`Descuento de ${titulo}`}
         descuento={item.descuento}
-        alCambiar={(descuento) => despachar([{ tipo: "descuentoItem", productoId: id, descuento }])}
+        alCambiar={(descuento) => despachar([{ tipo: "descuentoItem", itemId: id, descuento }])}
       />
 
       <label className="flex min-h-11 items-center gap-2">
@@ -262,7 +256,7 @@ export function ItemCotizacion({
           checked={item.mostrarFoto}
           disabled={!producto.imagenUrl}
           onChange={(e) =>
-            despachar([{ tipo: "mostrarFoto", productoId: id, mostrar: e.target.checked }])
+            despachar([{ tipo: "mostrarFoto", itemId: id, mostrar: e.target.checked }])
           }
         />
         {producto.imagenUrl ? "Foto en el PDF" : "Sin foto en la web"}
@@ -289,7 +283,7 @@ export function ItemCotizacion({
                   despachar(
                     lineas.map((l) => ({
                       tipo: "ocultarLinea" as const,
-                      productoId: id,
+                      itemId: id,
                       lineaId: l.id,
                       oculta: true,
                     })),
@@ -310,7 +304,7 @@ export function ItemCotizacion({
                           despachar([
                             {
                               tipo: "ocultarLinea",
-                              productoId: id,
+                              itemId: id,
                               lineaId: l.id,
                               oculta: !e.target.checked,
                             },

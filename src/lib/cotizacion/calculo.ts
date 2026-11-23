@@ -30,6 +30,7 @@ export function calcularTotales(borrador: Borrador, catalogo: Producto[]): Resul
     const brutoCentavos = unitarioCentavos * item.cantidad;
     const descuentoCentavos = calcularDescuento(brutoCentavos, item.descuento);
     lineas.push({
+      itemId: item.id,
       productoId: producto.id,
       titulo: producto.titulo,
       cantidad: item.cantidad,

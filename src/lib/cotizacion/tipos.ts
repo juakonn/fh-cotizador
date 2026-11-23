@@ -30,6 +30,8 @@ export type Entrega =
   | { tipo: "texto"; texto: string };
 
 export type Item = {
+  // Identifica la línea de la cotización: el mismo producto puede estar en varias opciones.
+  id: number;
   productoId: number;
   cantidad: number;
   descuento: Descuento | null;
@@ -66,6 +68,7 @@ export type Emisor = {
 };
 
 export type LineaCalculada = {
+  itemId: number;
   productoId: number;
   titulo: string;
   cantidad: number;

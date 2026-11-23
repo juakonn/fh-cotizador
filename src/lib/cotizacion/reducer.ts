@@ -18,10 +18,10 @@ export type Accion =
       desgloseIva?: DesgloseIva | null;
       opcion?: number;
     }
-  | { tipo: "opcion"; productoId: number; opcion: number }
-  | { tipo: "quitar"; productoId: number }
-  | { tipo: "cantidad"; productoId: number; cantidad: number }
-  | { tipo: "descuentoItem"; productoId: number; descuento: Descuento | null }
+  | { tipo: "opcion"; itemId: number; opcion: number }
+  | { tipo: "quitar"; itemId: number }
+  | { tipo: "cantidad"; itemId: number; cantidad: number }
+  | { tipo: "descuentoItem"; itemId: number; descuento: Descuento | null }
   | { tipo: "descuentoGeneral"; descuento: Descuento | null }
   | { tipo: "validez"; dias: number }
   | { tipo: "entrega"; entrega: Entrega | null }
@@ -30,13 +30,13 @@ export type Accion =
   | { tipo: "quitarToma"; indice: number }
   | { tipo: "tipoDocumento"; valor: TipoDocumento }
   | { tipo: "cliente"; cliente: Cliente | null }
-  | { tipo: "ocultarLinea"; productoId: number; lineaId: string; oculta: boolean }
-  | { tipo: "mostrarFoto"; productoId: number; mostrar: boolean }
+  | { tipo: "ocultarLinea"; itemId: number; lineaId: string; oculta: boolean }
+  | { tipo: "mostrarFoto"; itemId: number; mostrar: boolean }
   | { tipo: "actualizarPrecio"; productoId: number; precioCentavos: number }
-  | { tipo: "precioManual"; productoId: number; centavos: number | null }
-  | { tipo: "desgloseIva"; productoId: number; desglose: DesgloseIva | null }
-  | { tipo: "agregado"; productoId: number; texto: string }
-  | { tipo: "quitarAgregado"; productoId: number; indice: number }
+  | { tipo: "precioManual"; itemId: number; centavos: number | null }
+  | { tipo: "desgloseIva"; itemId: number; desglose: DesgloseIva | null }
+  | { tipo: "agregado"; itemId: number; texto: string }
+  | { tipo: "quitarAgregado"; itemId: number; indice: number }
   | { tipo: "nota"; texto: string }
   | { tipo: "quitarNota"; indice: number }
   | { tipo: "nuevo" }
@@ -103,12 +103,14 @@ function acotar(valor: number, minimo: number, maximo: number): number {
 export function aplicar(b: Borrador, a: Accion): Borrador {
   switch (a.tipo) {
     case "agregar": {
-      const existe = b.items.some((i) => i.productoId === a.producto.id);
+      // La misma máquina puede repetirse en otra opción: la línea se identifica por producto + opción.
+      const opcion = acotar(a.opcion ?? 1, 1, MAX_OPCIONES);
+      const existe = b.items.some((i) => i.productoId === a.producto.id && i.opcion === opcion);
       if (existe) {
         return {
           ...b,
           items: b.items.map((i) =>
-            i.productoId === a.producto.id
+            i.productoId === a.producto.id && i.opcion === opcion
               ? {
                   ...i,
                   cantidad: acotar(i.cantidad + a.cantidad, 1, 99),
@@ -123,6 +125,7 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
         items: [
           ...b.items,
           {
+            id: Math.max(0, ...b.items.map((i) => i.id)) + 1,
             productoId: a.producto.id,
             cantidad: acotar(a.cantidad, 1, 99),
             descuento: null,
@@ -132,26 +135,24 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
             agregados: [],
             precioManualCentavos: null,
             desgloseIva: a.desgloseIva ?? null,
-            opcion: a.opcion ?? 1,
+            opcion,
           },
         ],
       };
     }
     case "quitar":
-      return { ...b, items: b.items.filter((i) => i.productoId !== a.productoId) };
+      return { ...b, items: b.items.filter((i) => i.id !== a.itemId) };
     case "cantidad":
       return {
         ...b,
         items: b.items.map((i) =>
-          i.productoId === a.productoId ? { ...i, cantidad: acotar(a.cantidad, 1, 99) } : i,
+          i.id === a.itemId ? { ...i, cantidad: acotar(a.cantidad, 1, 99) } : i,
         ),
       };
     case "descuentoItem":
       return {
         ...b,
-        items: b.items.map((i) =>
-          i.productoId === a.productoId ? { ...i, descuento: a.descuento } : i,
-        ),
+        items: b.items.map((i) => (i.id === a.itemId ? { ...i, descuento: a.descuento } : i)),
       };
     case "descuentoGeneral":
       return { ...b, descuentoGeneral: a.descuento };
@@ -177,7 +178,7 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
       return {
         ...b,
         items: b.items.map((i) => {
-          if (i.productoId !== a.productoId) return i;
+          if (i.id !== a.itemId) return i;
           const sin = i.lineasOcultas.filter((id) => id !== a.lineaId);
           return { ...i, lineasOcultas: a.oculta ? [...sin, a.lineaId] : sin };
         }),
@@ -185,11 +186,10 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
     case "mostrarFoto":
       return {
         ...b,
-        items: b.items.map((i) =>
-          i.productoId === a.productoId ? { ...i, mostrarFoto: a.mostrar } : i,
-        ),
+        items: b.items.map((i) => (i.id === a.itemId ? { ...i, mostrarFoto: a.mostrar } : i)),
       };
     case "actualizarPrecio":
+      // Viene del aviso de cambio de precio en la web: alcanza a todas las líneas de ese producto.
       return {
         ...b,
         items: b.items.map((i) =>
@@ -200,7 +200,7 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
       return {
         ...b,
         items: b.items.map((i) =>
-          i.productoId === a.productoId
+          i.id === a.itemId
             ? {
                 ...i,
                 precioManualCentavos:
@@ -213,15 +213,13 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
       return {
         ...b,
         items: b.items.map((i) =>
-          i.productoId === a.productoId ? { ...i, opcion: acotar(a.opcion, 1, MAX_OPCIONES) } : i,
+          i.id === a.itemId ? { ...i, opcion: acotar(a.opcion, 1, MAX_OPCIONES) } : i,
         ),
       };
     case "desgloseIva":
       return {
         ...b,
-        items: b.items.map((i) =>
-          i.productoId === a.productoId ? { ...i, desgloseIva: a.desglose } : i,
-        ),
+        items: b.items.map((i) => (i.id === a.itemId ? { ...i, desgloseIva: a.desglose } : i)),
       };
     case "agregado": {
       const texto = a.texto.trim().slice(0, 120);
@@ -229,7 +227,7 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
       return {
         ...b,
         items: b.items.map((i) =>
-          i.productoId === a.productoId && i.agregados.length < MAX_AGREGADOS
+          i.id === a.itemId && i.agregados.length < MAX_AGREGADOS
             ? { ...i, agregados: [...i.agregados, texto] }
             : i,
         ),
@@ -239,9 +237,7 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
       return {
         ...b,
         items: b.items.map((i) =>
-          i.productoId === a.productoId
-            ? { ...i, agregados: i.agregados.filter((_, n) => n !== a.indice) }
-            : i,
+          i.id === a.itemId ? { ...i, agregados: i.agregados.filter((_, n) => n !== a.indice) } : i,
         ),
       };
     case "toma": {

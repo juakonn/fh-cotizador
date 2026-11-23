@@ -18,8 +18,11 @@ const FARMTRAC = 50605744423200; // U$S 17.900, exento
 const PALA_554 = 50404913873184; // U$S 7.300, etiqueta iva-incluido
 const RETRO = 49362879217952; // U$S 5.900, sin etiqueta: sospecha de IVA
 
+let proximoId = 0;
 function item(productoId: number, extra: Partial<Item> = {}): Item {
+  proximoId += 1;
   return {
+    id: proximoId,
     productoId,
     cantidad: 1,
     descuento: null,
@@ -215,6 +218,7 @@ describe("precio puesto a mano", () => {
       ...base,
       items: [
         {
+          id: 1,
           productoId: FARMTRAC,
           cantidad: 2,
           descuento: null,

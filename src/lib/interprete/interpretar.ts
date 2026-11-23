@@ -45,6 +45,11 @@ function productosDelBorrador(ctx: ContextoInterprete): Producto[] {
   });
 }
 
+/** Ids de las líneas de ese producto: con opciones, el mismo tractor puede estar más de una vez. */
+function lineasDe(ctx: ContextoInterprete, productoId: number): number[] {
+  return ctx.borrador.items.filter((i) => i.productoId === productoId).map((i) => i.id);
+}
+
 function buscarEnBorrador(consulta: string, ctx: ContextoInterprete) {
   const enBorrador = productosDelBorrador(ctx);
   return elegir(buscarProductos(consulta, enBorrador, { enBorrador }));
@@ -112,14 +117,18 @@ function descuento(d: Descuento, resto: string, ctx: ContextoInterprete): Result
       pregunta: "¿A cuál le aplico el descuento?",
       opciones: eleccion.opciones.map((p) => ({
         etiqueta: p.titulo,
-        acciones: [{ tipo: "descuentoItem", productoId: p.id, descuento: d }],
+        acciones: lineasDe(ctx, p.id).map((itemId) => ({
+          tipo: "descuentoItem" as const,
+          itemId,
+          descuento: d,
+        })),
         resumen: [`Descuento de ${texto} en ${p.titulo}`],
       })),
     };
   }
   const p = eleccion.producto;
   return ok(
-    [{ tipo: "descuentoItem", productoId: p.id, descuento: d }],
+    lineasDe(ctx, p.id).map((itemId) => ({ tipo: "descuentoItem" as const, itemId, descuento: d })),
     [`Descuento de ${texto} en ${p.titulo}`],
   );
 }
@@ -128,26 +137,27 @@ function cantidad(n: number, consulta: string, ctx: ContextoInterprete): Resulta
   if (n < 1 || n > 99) return noEntendi("La cantidad tiene que ser de 1 a 99");
   const enBorrador = productosDelBorrador(ctx);
   if (enBorrador.length === 0) return noEntendi("Todavía no hay productos en la cotización");
-  const accion = (p: Producto): Accion => ({ tipo: "cantidad", productoId: p.id, cantidad: n });
+  const accion = (p: Producto): Accion[] =>
+    lineasDe(ctx, p.id).map((itemId) => ({ tipo: "cantidad" as const, itemId, cantidad: n }));
   const resumen = (p: Producto) => `Cantidad de ${p.titulo}: ${n}`;
   const preguntar = (opciones: Producto[]): ResultadoInterprete => ({
     estado: "elegir",
     pregunta: "¿De cuál producto cambio la cantidad?",
     opciones: opciones.map((p) => ({
       etiqueta: p.titulo,
-      acciones: [accion(p)],
+      acciones: accion(p),
       resumen: [resumen(p)],
     })),
   });
   const texto = consulta.trim();
   if (!texto) {
-    if (enBorrador.length === 1) return ok([accion(enBorrador[0])], [resumen(enBorrador[0])]);
+    if (enBorrador.length === 1) return ok(accion(enBorrador[0]), [resumen(enBorrador[0])]);
     return preguntar(enBorrador);
   }
   const eleccion = buscarEnBorrador(texto, ctx);
   if (eleccion.tipo === "ninguno") return noEntendi(`No encontré «${texto}» en la cotización`);
   if (eleccion.tipo === "varios") return preguntar(eleccion.opciones);
-  return ok([accion(eleccion.producto)], [resumen(eleccion.producto)]);
+  return ok(accion(eleccion.producto), [resumen(eleccion.producto)]);
 }
 
 function quitar(consulta: string, ctx: ContextoInterprete): ResultadoInterprete {
@@ -161,13 +171,16 @@ function quitar(consulta: string, ctx: ContextoInterprete): ResultadoInterprete 
       pregunta: "¿Cuál saco?",
       opciones: eleccion.opciones.map((p) => ({
         etiqueta: p.titulo,
-        acciones: [{ tipo: "quitar", productoId: p.id }],
+        acciones: lineasDe(ctx, p.id).map((itemId) => ({ tipo: "quitar" as const, itemId })),
         resumen: [`Quité ${p.titulo}`],
       })),
     };
   }
   const p = eleccion.producto;
-  return ok([{ tipo: "quitar", productoId: p.id }], [`Quité ${p.titulo}`]);
+  return ok(
+    lineasDe(ctx, p.id).map((itemId) => ({ tipo: "quitar" as const, itemId })),
+    [`Quité ${p.titulo}`],
+  );
 }
 
 function agregar(

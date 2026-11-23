@@ -81,6 +81,7 @@ export function Cotizador({ catalogo }: { catalogo: Producto[] }) {
     [borrador.items, porId],
   );
   const avisos = useMemo(() => advertencias(borrador, catalogo), [borrador, catalogo]);
+  const opcionesUsadas = Math.max(...borrador.items.map((i) => i.opcion), 1);
   const calculo = useMemo(() => calcularTotales(borrador, catalogo), [borrador, catalogo]);
   const totalCentavos = calculo.ok ? calculo.totales.totalCentavos : 0;
 
@@ -147,17 +148,22 @@ export function Cotizador({ catalogo }: { catalogo: Producto[] }) {
         despachar={despachar}
       />
 
-      <BuscadorProductos catalogo={catalogo} enBorrador={enBorrador} despachar={despachar} />
+      <BuscadorProductos
+        catalogo={catalogo}
+        enBorrador={enBorrador}
+        opciones={opcionesUsadas}
+        despachar={despachar}
+      />
 
       {borrador.items.length === 0 ? (
         <p className="text-center text-texto-suave">Todavía no agregaste productos</p>
       ) : (
         borrador.items.map((item) => (
           <ItemCotizacion
-            key={item.productoId}
+            key={item.id}
             item={item}
             producto={porId.get(item.productoId)}
-            opciones={Math.max(...borrador.items.map((i) => i.opcion), 1)}
+            opciones={opcionesUsadas}
             despachar={despachar}
           />
         ))

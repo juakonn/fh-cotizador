@@ -104,7 +104,7 @@ describe("descuentos y precio final", () => {
   });
   it("«5% en el tractor» descuenta solo el tractor", () => {
     expect(ok("5% en el tractor", conItems(DF554, PALA_554)).acciones).toEqual([
-      { tipo: "descuentoItem", productoId: DF554, descuento: { tipo: "porcentaje", valor: 5 } },
+      { tipo: "descuentoItem", itemId: 1, descuento: { tipo: "porcentaje", valor: 5 } },
     ]);
   });
   it("«dejalo en 23.000» calcula el descuento general que falta", () => {
@@ -181,12 +181,12 @@ describe("cliente", () => {
 describe("quitar y cantidad", () => {
   it("«sacá la pala» quita la pala de la cotización", () => {
     expect(ok("sacá la pala", conItems(DF554, PALA_554)).acciones).toEqual([
-      { tipo: "quitar", productoId: PALA_554 },
+      { tipo: "quitar", itemId: 2 },
     ]);
   });
   it("«2 unidades de la pala» cambia la cantidad", () => {
     expect(ok("2 unidades de la pala", conItems(DF554, PALA_554)).acciones).toEqual([
-      { tipo: "cantidad", productoId: PALA_554, cantidad: 2 },
+      { tipo: "cantidad", itemId: 2, cantidad: 2 },
     ]);
   });
 });
