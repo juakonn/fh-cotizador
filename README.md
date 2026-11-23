@@ -53,6 +53,13 @@ precio sola (toma el valor de la pala de ese modelo en la web) y el PDF escribe 
 ejemplo «Tractor: U$S 17.300 exento de IVA» y «Pala frontal: U$S 7.300 IVA incluido». Si el reparto
 no es ese, se edita en la tarjeta del producto, y «Sin reparto» lo saca.
 
+## Que te armen la cotización desde afuera
+
+Una cotización puede llegar armada en un link: la app la abre con los productos, las opciones y el
+cliente ya cargados, y vos la revisás y generás el PDF. Lo usa el monitor de licitaciones, y también
+se puede preparar a mano con `npm run link -- "554 g3 + chirquera 1,60" "404 g2 + rotovador 150"`
+(cada texto entre comillas es una opción; adentro, los productos separados por «+»).
+
 ## Varias opciones para el mismo cliente
 
 Si al cliente le querés mostrar alternativas (por ejemplo, tres tractores distintos), en cada producto

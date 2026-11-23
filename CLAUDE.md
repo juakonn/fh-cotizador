@@ -16,6 +16,7 @@ a partir del catálogo de la web (Shopify), con ajustes escritos en lenguaje sim
 | E2E | `npm run test:e2e` (navegador: `npx playwright install chromium`) |
 | Probar el servidor armado | `node scripts/probar-servidor.mjs "GET /api/salud 200"` (después de `npm run build`) |
 | Revisar etiquetas de IVA | `npm run iva:revisar` |
+| Armar una cotización y pasarla por link | `npm run link -- "554 g3 + chirquera 1,60" "404 g2"` |
 | Todo junto | `npm run verificar` |
 
 **Gate:** `npm run typecheck && npm run lint && npm test` pasa antes de marcar cualquier tarea como hecha.

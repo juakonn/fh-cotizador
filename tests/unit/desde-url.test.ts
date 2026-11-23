@@ -96,3 +96,20 @@ describe("cotización que llega armada en la dirección", () => {
     expect(leerBorradorDeUrl(conBorrador(conEnie))?.cliente).toEqual(conEnie.cliente);
   });
 });
+
+describe("cotización con opciones por la dirección", () => {
+  it("acepta el mismo producto repetido en dos opciones y les da ids distintos", () => {
+    const item = BORRADOR.items[0];
+    const conOpciones = {
+      ...BORRADOR,
+      items: [
+        { ...item, id: 0, opcion: 1 },
+        { ...item, id: 0, opcion: 2 },
+      ],
+    };
+    const leido = leerBorradorDeUrl(conBorrador(conOpciones));
+    if (!leido) throw new Error("no se pudo leer");
+    expect(leido.items.map((i) => i.opcion)).toEqual([1, 2]);
+    expect(new Set(leido.items.map((i) => i.id)).size).toBe(2);
+  });
+});

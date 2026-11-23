@@ -1,4 +1,4 @@
-import { esquemaBorrador } from "./esquema";
+import { conIdsUnicos, esquemaBorrador } from "./esquema";
 import type { Borrador } from "./tipos";
 
 /**
@@ -37,7 +37,7 @@ export function leerBorradorDeUrl(busqueda: string): Borrador | null {
 
   try {
     const resultado = esquemaBorrador.safeParse(JSON.parse(desdeBase64Url(codificado)));
-    return resultado.success ? resultado.data : null;
+    return resultado.success ? conIdsUnicos(resultado.data) : null;
   } catch {
     return null;
   }

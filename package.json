@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "servidor:probar": "node scripts/probar-servidor.mjs",
     "iva:revisar": "tsx scripts/revisar-iva.mts",
-    "verificar": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "verificar": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "link": "tsx scripts/armar-link.mts"
   },
   "dependencies": {
     "@react-pdf/renderer": "4.9.0",

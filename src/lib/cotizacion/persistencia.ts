@@ -1,4 +1,4 @@
-import { esquemaBorrador, esquemaEmisor } from "./esquema";
+import { conIdsUnicos, esquemaBorrador, esquemaEmisor } from "./esquema";
 import { type Borrador, crearEmisorPorDefecto, type Emisor } from "./tipos";
 
 export type Almacen = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -27,7 +27,7 @@ function guardar(almacen: Almacen, clave: string, dato: unknown): void {
 export function leerBorrador(almacen: Almacen): Borrador | null {
   return leer(almacen, CLAVE_BORRADOR, (dato) => {
     const r = esquemaBorrador.safeParse(dato);
-    return r.success ? r.data : null;
+    return r.success ? conIdsUnicos(r.data) : null;
   });
 }
 
