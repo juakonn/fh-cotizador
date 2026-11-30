@@ -27,7 +27,12 @@ export function calcularTotales(borrador: Borrador, catalogo: Producto[]): Resul
       continue;
     }
     const unitarioCentavos = item.precioManualCentavos ?? producto.precioCentavos;
-    const brutoCentavos = unitarioCentavos * item.cantidad;
+    // Los agregados con precio se cobran una vez por línea, no por unidad.
+    const agregadosCentavos = item.agregados.reduce(
+      (suma, a) => suma + Math.max(0, Math.round(a.centavos)),
+      0,
+    );
+    const brutoCentavos = unitarioCentavos * item.cantidad + agregadosCentavos;
     const descuentoCentavos = calcularDescuento(brutoCentavos, item.descuento);
     lineas.push({
       itemId: item.id,
@@ -35,6 +40,7 @@ export function calcularTotales(borrador: Borrador, catalogo: Producto[]): Resul
       titulo: producto.titulo,
       cantidad: item.cantidad,
       precioUnitarioCentavos: unitarioCentavos,
+      agregadosCentavos,
       brutoCentavos,
       descuentoCentavos,
       netoCentavos: brutoCentavos - descuentoCentavos,

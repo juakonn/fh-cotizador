@@ -288,6 +288,43 @@ describe("toma de máquinas", () => {
   });
 });
 
+describe("agregados con precio", () => {
+  it("suman una sola vez por línea, aunque haya varias unidades", () => {
+    const b = borrador({
+      entrega: { tipo: "inmediata" },
+      items: [
+        item(FARMTRAC, {
+          cantidad: 2,
+          agregados: [
+            { texto: "Extensible de 3.000 m3", centavos: 70000 },
+            { texto: "Incluye cadenas", centavos: 0 },
+          ],
+        }),
+      ],
+    });
+    const r = calcularTotales(b, catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.lineas[0]?.agregadosCentavos).toBe(70000);
+    expect(r.totales.lineas[0]?.brutoCentavos).toBe(1790000 * 2 + 70000);
+    expect(r.totales.totalCentavos).toBe(1790000 * 2 + 70000);
+  });
+  it("el descuento de la línea se aplica sobre el producto más los agregados", () => {
+    const b = borrador({
+      entrega: { tipo: "inmediata" },
+      items: [
+        item(FARMTRAC, {
+          agregados: [{ texto: "Extensible", centavos: 10000 }],
+          descuento: { tipo: "porcentaje", valor: 10 },
+        }),
+      ],
+    });
+    const r = calcularTotales(b, catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.lineas[0]?.descuentoCentavos).toBe(180000);
+    expect(r.totales.totalCentavos).toBe(1620000);
+  });
+});
+
 describe("opciones alternativas", () => {
   it("calcula el total de cada opción por separado", () => {
     const b = borrador({

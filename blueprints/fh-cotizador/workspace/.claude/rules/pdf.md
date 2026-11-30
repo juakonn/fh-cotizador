@@ -35,7 +35,9 @@ paths:
 - **El cierre** va después del último producto en un bloque `wrap={false}` de dos columnas:
   condiciones, forma de pago y notas a la izquierda; resumen, total y «Atendido por» a la derecha.
 - Medidas, peso y equipamiento salen de la descripción de Shopify más los `agregados` del ítem (líneas
-  escritas a mano para esa cotización), que van al final de la ficha.
+  escritas a mano para esa cotización), que van al final de la ficha. Un agregado con precio se escribe
+  «Texto: U$S 700», suma al bruto de la línea una sola vez (no por unidad) y el recuadro del precio
+  agrega «Agregados: + U$S 700» para que el importe cierre a la vista.
 - El precio de la línea es `precioManualCentavos ?? precioCentavos` del producto; con precio a mano no
   se controla el cambio de precio de la web.
 - Fuentes estándar (`Helvetica`, `Helvetica-Bold`, `Helvetica-Oblique`). No se registran fuentes.

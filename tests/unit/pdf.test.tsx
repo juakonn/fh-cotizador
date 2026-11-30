@@ -244,7 +244,10 @@ describe("PDF de la factura proforma", () => {
       items: [
         {
           ...proforma().items[0],
-          agregados: ["Incluye plato con cadenas", "Cubiertas nuevas"],
+          agregados: [
+            { texto: "Incluye plato con cadenas", centavos: 0 },
+            { texto: "Cubiertas nuevas", centavos: 0 },
+          ],
           precioManualCentavos: 1650000,
         },
         proforma().items[1],
@@ -255,6 +258,24 @@ describe("PDF de la factura proforma", () => {
     expect(texto).toContain("Cubiertas nuevas");
     expect(texto).toContain("Importe: U$S 16.500");
     expect(texto).not.toContain("Importe: U$S 17.900");
+  });
+  it("un agregado con precio se escribe con su importe y suma en la línea", async () => {
+    const borrador: Borrador = {
+      ...proforma(),
+      items: [
+        {
+          ...proforma().items[0],
+          agregados: [{ texto: "Extensible de 3.000 m3", centavos: 70000 }],
+        },
+        proforma().items[1],
+      ],
+    };
+    const texto = await textoPlano(await renderizarPdf(datos(borrador)));
+    // La ficha parte «Etiqueta: valor» en dos textos, la etiqueta en negrita.
+    expect(texto).toContain("Extensible de 3.000 m3 U$S 700");
+    expect(texto).toContain("Agregados: + U$S 700");
+    expect(texto).toContain("Precio unitario: U$S 17.900");
+    expect(texto).toContain("Importe: U$S 18.600");
   });
   it("un cliente sin RUT sale sin esa línea, con la persona de contacto y el plan de pago", async () => {
     const borrador: Borrador = {

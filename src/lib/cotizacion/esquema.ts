@@ -46,6 +46,20 @@ const esquemaEntrega = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("texto"), texto: z.string().trim().min(1).max(80) }),
 ]);
 
+// Un agregado puede ser solo texto o traer precio. Los borradores viejos guardaban el texto solo.
+const esquemaAgregado = z.union([
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .transform((texto) => ({ texto, centavos: 0 })),
+  z.object({
+    texto: z.string().trim().min(1).max(120),
+    centavos: z.number().int().min(0).max(100_000_000).default(0),
+  }),
+]);
+
 export const esquemaItem = z.object({
   id: z.number().int().nonnegative().default(0),
   productoId: z.number().int().positive(),
@@ -55,7 +69,7 @@ export const esquemaItem = z.object({
   mostrarFoto: z.boolean(),
   precioVistoCentavos: z.number().int().nonnegative(),
   // Con `default` los borradores guardados antes de esta versión siguen siendo válidos.
-  agregados: z.array(z.string().trim().min(1).max(120)).max(6).default([]),
+  agregados: z.array(esquemaAgregado).max(6).default([]),
   precioManualCentavos: z.number().int().positive().max(100_000_000).nullable().default(null),
   desgloseIva: esquemaDesgloseIva.nullable().default(null),
   opcion: z.number().int().min(0).max(6).default(1),

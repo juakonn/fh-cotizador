@@ -8,6 +8,12 @@ export type Cliente =
   | { tipo: "empresa"; razonSocial: string; rut: string; contacto: string; email: string }
   | { tipo: "persona"; nombre: string; cedula: string; contacto: string; email: string };
 
+/**
+ * Algo escrito a mano para esta cotización: un detalle del equipo o un extra que se le suma.
+ * Con `centavos` en 0 es solo texto en la ficha; con precio, suma al importe de esa línea.
+ */
+export type Agregado = { texto: string; centavos: number };
+
 // Entrega inicial más cuotas, acordada con el cliente para esta cotización.
 export type Financiacion = { entregaPorcentaje: number; cuotas: number };
 
@@ -39,7 +45,7 @@ export type Item = {
   mostrarFoto: boolean;
   precioVistoCentavos: number;
   // Líneas escritas a mano que se suman a la descripción de la web (ej. "Plato con cadenas").
-  agregados: string[];
+  agregados: Agregado[];
   // Precio puesto a mano para esta cotización; null = vale el de la web.
   precioManualCentavos: number | null;
   // Reparto del precio unitario entre la parte exenta y la que lleva IVA (combos).
@@ -73,6 +79,8 @@ export type LineaCalculada = {
   titulo: string;
   cantidad: number;
   precioUnitarioCentavos: number;
+  // Lo que suman los agregados con precio, ya dentro del bruto.
+  agregadosCentavos: number;
   brutoCentavos: number;
   descuentoCentavos: number;
   netoCentavos: number;

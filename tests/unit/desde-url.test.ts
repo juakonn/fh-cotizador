@@ -56,6 +56,15 @@ describe("cotización que llega armada en la dirección", () => {
     expect(leido?.notas[0]).toContain("Licitación Abreviada 42/2026");
   });
 
+  it("un borrador viejo con agregados de solo texto sigue abriendo", () => {
+    const viejo = {
+      ...BORRADOR,
+      items: [{ ...BORRADOR.items[0], agregados: ["Incluye cadenas"] }],
+    };
+    const leido = leerBorradorDeUrl(conBorrador(viejo));
+    expect(leido?.items[0]?.agregados).toEqual([{ texto: "Incluye cadenas", centavos: 0 }]);
+  });
+
   it("sin parámetro devuelve null y la app abre normal", () => {
     expect(leerBorradorDeUrl("")).toBeNull();
     expect(leerBorradorDeUrl("?otra=cosa")).toBeNull();

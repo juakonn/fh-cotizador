@@ -32,6 +32,9 @@ paths:
   suma en todos los totales. De 1 a 6 van las alternativas, de las que el cliente elige una. Con dos o
   más alternativas, la barra muestra la base aparte y el total de cada opción —ya con la base dentro—
   en vez de un total sumado.
+- «Agregar al detalle de <título>» lleva un precio opcional al lado («Precio del agregado de
+  <título>»): con precio, el agregado suma al importe de esa línea y el PDF lo escribe con su
+  importe; sin precio, es solo una línea más de la ficha. El campo se vacía después de agregar.
 - Las acciones del reducer apuntan al `itemId` de la línea, no al producto: el mismo tractor puede
   estar en varias opciones. `actualizarPrecio` es la excepción (viene del precio de la web y alcanza
   a todas las líneas de ese producto).

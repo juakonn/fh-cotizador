@@ -35,7 +35,7 @@ export type Accion =
   | { tipo: "actualizarPrecio"; productoId: number; precioCentavos: number }
   | { tipo: "precioManual"; itemId: number; centavos: number | null }
   | { tipo: "desgloseIva"; itemId: number; desglose: DesgloseIva | null }
-  | { tipo: "agregado"; itemId: number; texto: string }
+  | { tipo: "agregado"; itemId: number; texto: string; centavos?: number }
   | { tipo: "quitarAgregado"; itemId: number; indice: number }
   | { tipo: "nota"; texto: string }
   | { tipo: "quitarNota"; indice: number }
@@ -224,11 +224,12 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
     case "agregado": {
       const texto = a.texto.trim().slice(0, 120);
       if (!texto) return b;
+      const centavos = Math.max(0, Math.round(a.centavos ?? 0));
       return {
         ...b,
         items: b.items.map((i) =>
           i.id === a.itemId && i.agregados.length < MAX_AGREGADOS
-            ? { ...i, agregados: [...i.agregados, texto] }
+            ? { ...i, agregados: [...i.agregados, { texto, centavos }] }
             : i,
         ),
       };

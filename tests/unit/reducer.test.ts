@@ -154,13 +154,22 @@ describe("precio a mano y detalles escritos", () => {
     let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
     b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "  Plato con cadenas  " });
     b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "   " });
-    expect(b.items[0].agregados).toEqual(["Plato con cadenas"]);
+    expect(b.items[0].agregados).toEqual([{ texto: "Plato con cadenas", centavos: 0 }]);
     for (let i = 0; i < 8; i++) {
       b = aplicar(b, { tipo: "agregado", itemId: 1, texto: `extra ${i}` });
     }
     expect(b.items[0].agregados.length).toBe(6);
     b = aplicar(b, { tipo: "quitarAgregado", itemId: 1, indice: 0 });
-    expect(b.items[0].agregados[0]).toBe("extra 0");
+    expect(b.items[0].agregados[0]?.texto).toBe("extra 0");
+  });
+  it("un agregado puede llevar precio, y un precio negativo queda en cero", () => {
+    let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
+    b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "Extensible", centavos: 70000 });
+    b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "Regalo", centavos: -500 });
+    expect(b.items[0].agregados).toEqual([
+      { texto: "Extensible", centavos: 70000 },
+      { texto: "Regalo", centavos: 0 },
+    ]);
   });
 });
 

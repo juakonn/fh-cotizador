@@ -21,7 +21,9 @@ export function ItemCotizacion({
 }) {
   const [abierta, setAbierta] = useState(false);
   const [agregado, setAgregado] = useState("");
+  const [precioAgregado, setPrecioAgregado] = useState("");
   const idAgregado = useId();
+  const idPrecioAgregado = useId();
   const id = item.id;
 
   if (!producto) {
@@ -45,8 +47,12 @@ export function ItemCotizacion({
   const precioCentavos = item.precioManualCentavos ?? producto.precioCentavos;
   const agregarDetalle = () => {
     if (!agregado.trim()) return;
-    despachar([{ tipo: "agregado", itemId: id, texto: agregado }]);
+    // Un precio en blanco o en 0 deja el agregado como texto suelto en la ficha.
+    const dolares = Number(precioAgregado.replace(",", "."));
+    const centavos = Number.isFinite(dolares) && dolares > 0 ? Math.round(dolares * 100) : 0;
+    despachar([{ tipo: "agregado", itemId: id, texto: agregado, centavos }]);
     setAgregado("");
+    setPrecioAgregado("");
   };
 
   return (
@@ -204,14 +210,29 @@ export function ItemCotizacion({
         <label htmlFor={idAgregado} className="text-sm font-medium">
           {`Agregar al detalle de ${titulo}`}
         </label>
+        <input
+          id={idAgregado}
+          type="text"
+          maxLength={120}
+          placeholder="Ej.: extensible de 3.000 m3"
+          value={agregado}
+          onChange={(e) => setAgregado(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") agregarDetalle();
+          }}
+          className={CAMPO}
+        />
         <div className="flex gap-2">
           <input
-            id={idAgregado}
-            type="text"
-            maxLength={120}
-            placeholder="Ej.: incluye plato con cadenas"
-            value={agregado}
-            onChange={(e) => setAgregado(e.target.value)}
+            id={idPrecioAgregado}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step={1}
+            aria-label={`Precio del agregado de ${titulo}`}
+            placeholder="Precio en U$S (opcional)"
+            value={precioAgregado}
+            onChange={(e) => setPrecioAgregado(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") agregarDetalle();
             }}
@@ -221,12 +242,21 @@ export function ItemCotizacion({
             Agregar
           </button>
         </div>
+        <p className="text-sm text-texto-suave">
+          Con precio suma al importe de este producto. Sin precio queda como un detalle en la ficha.
+        </p>
         {item.agregados.length > 0 ? (
           <ul className="flex flex-col gap-1">
-            {item.agregados.map((texto, i) => (
-              <li key={`${texto}-${item.agregados.slice(0, i).filter((x) => x === texto).length}`}>
+            {item.agregados.map((ag, i) => (
+              <li
+                key={`${ag.texto}-${ag.centavos}-${item.agregados.slice(0, i).filter((x) => x.texto === ag.texto).length}`}
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <span>{`• ${texto}`}</span>
+                  <span>
+                    {ag.centavos > 0
+                      ? `• ${ag.texto} · ${formatearUSD(ag.centavos)}`
+                      : `• ${ag.texto}`}
+                  </span>
                   <button
                     type="button"
                     aria-label={`Quitar detalle ${i + 1} de ${titulo}`}

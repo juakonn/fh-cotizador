@@ -306,10 +306,11 @@ function HojaProducto({
   const item = datos.borrador.items.find((i) => i.productoId === linea.productoId);
   const producto = datos.productos.find((p) => p.id === linea.productoId);
   const foto = item?.mostrarFoto ? (datos.fotos[linea.productoId] ?? null) : null;
-  const propias = (item?.agregados ?? []).map((texto, n) => ({
+  // Un agregado con precio se lee con el importe al lado: «Extensible 3.000 m3: U$S 700».
+  const propias = (item?.agregados ?? []).map((ag, n) => ({
     id: `A${n + 1}`,
     tipo: "item" as const,
-    texto: aWinAnsi(texto),
+    texto: aWinAnsi(ag.centavos > 0 ? `${ag.texto}: ${formatearUSD(ag.centavos)}` : ag.texto),
     importante: true,
   }));
   const visibles = sinTitulosVacios([
@@ -322,13 +323,16 @@ function HojaProducto({
     <View style={s.precioDestacado} wrap={false}>
       <Text style={s.precioEtiqueta}>PRECIO</Text>
       <Text style={s.precioGrande}>{`Importe: ${formatearUSD(linea.netoCentavos)}`}</Text>
-      {linea.cantidad > 1 || linea.descuentoCentavos > 0 ? (
+      {linea.cantidad > 1 || linea.descuentoCentavos > 0 || linea.agregadosCentavos > 0 ? (
         <Text style={s.precioLinea}>
           {`Precio unitario: ${formatearUSD(linea.precioUnitarioCentavos)}`}
         </Text>
       ) : null}
       {linea.cantidad > 1 ? (
         <Text style={s.precioLinea}>{`Cantidad: ${linea.cantidad}`}</Text>
+      ) : null}
+      {linea.agregadosCentavos > 0 ? (
+        <Text style={s.precioLinea}>{`Agregados: + ${formatearUSD(linea.agregadosCentavos)}`}</Text>
       ) : null}
       {linea.descuentoCentavos > 0 ? (
         <Text style={s.precioLinea}>

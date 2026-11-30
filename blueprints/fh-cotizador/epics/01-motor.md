@@ -1157,6 +1157,12 @@ export type Cliente =
   | { tipo: "empresa"; razonSocial: string; rut: string; contacto: string; email: string }
   | { tipo: "persona"; nombre: string; cedula: string; contacto: string; email: string };
 
+/**
+ * Algo escrito a mano para esta cotización: un detalle del equipo o un extra que se le suma.
+ * Con `centavos` en 0 es solo texto en la ficha; con precio, suma al importe de esa línea.
+ */
+export type Agregado = { texto: string; centavos: number };
+
 // Entrega inicial más cuotas, acordada con el cliente para esta cotización.
 export type Financiacion = { entregaPorcentaje: number; cuotas: number };
 
@@ -1188,7 +1194,7 @@ export type Item = {
   mostrarFoto: boolean;
   precioVistoCentavos: number;
   // Líneas escritas a mano que se suman a la descripción de la web (ej. "Plato con cadenas").
-  agregados: string[];
+  agregados: Agregado[];
   // Precio puesto a mano para esta cotización; null = vale el de la web.
   precioManualCentavos: number | null;
   // Reparto del precio unitario entre la parte exenta y la que lleva IVA (combos).
@@ -1222,6 +1228,8 @@ export type LineaCalculada = {
   titulo: string;
   cantidad: number;
   precioUnitarioCentavos: number;
+  // Lo que suman los agregados con precio, ya dentro del bruto.
+  agregadosCentavos: number;
   brutoCentavos: number;
   descuentoCentavos: number;
   netoCentavos: number;
@@ -1321,6 +1329,20 @@ const esquemaEntrega = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("texto"), texto: z.string().trim().min(1).max(80) }),
 ]);
 
+// Un agregado puede ser solo texto o traer precio. Los borradores viejos guardaban el texto solo.
+const esquemaAgregado = z.union([
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .transform((texto) => ({ texto, centavos: 0 })),
+  z.object({
+    texto: z.string().trim().min(1).max(120),
+    centavos: z.number().int().min(0).max(100_000_000).default(0),
+  }),
+]);
+
 export const esquemaItem = z.object({
   id: z.number().int().nonnegative().default(0),
   productoId: z.number().int().positive(),
@@ -1330,7 +1352,7 @@ export const esquemaItem = z.object({
   mostrarFoto: z.boolean(),
   precioVistoCentavos: z.number().int().nonnegative(),
   // Con `default` los borradores guardados antes de esta versión siguen siendo válidos.
-  agregados: z.array(z.string().trim().min(1).max(120)).max(6).default([]),
+  agregados: z.array(esquemaAgregado).max(6).default([]),
   precioManualCentavos: z.number().int().positive().max(100_000_000).nullable().default(null),
   desgloseIva: esquemaDesgloseIva.nullable().default(null),
   opcion: z.number().int().min(0).max(6).default(1),
@@ -1708,6 +1730,43 @@ describe("toma de máquinas", () => {
   });
 });
 
+describe("agregados con precio", () => {
+  it("suman una sola vez por línea, aunque haya varias unidades", () => {
+    const b = borrador({
+      entrega: { tipo: "inmediata" },
+      items: [
+        item(FARMTRAC, {
+          cantidad: 2,
+          agregados: [
+            { texto: "Extensible de 3.000 m3", centavos: 70000 },
+            { texto: "Incluye cadenas", centavos: 0 },
+          ],
+        }),
+      ],
+    });
+    const r = calcularTotales(b, catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.lineas[0]?.agregadosCentavos).toBe(70000);
+    expect(r.totales.lineas[0]?.brutoCentavos).toBe(1790000 * 2 + 70000);
+    expect(r.totales.totalCentavos).toBe(1790000 * 2 + 70000);
+  });
+  it("el descuento de la línea se aplica sobre el producto más los agregados", () => {
+    const b = borrador({
+      entrega: { tipo: "inmediata" },
+      items: [
+        item(FARMTRAC, {
+          agregados: [{ texto: "Extensible", centavos: 10000 }],
+          descuento: { tipo: "porcentaje", valor: 10 },
+        }),
+      ],
+    });
+    const r = calcularTotales(b, catalogo);
+    if (!r.ok) throw new Error(r.mensaje);
+    expect(r.totales.lineas[0]?.descuentoCentavos).toBe(180000);
+    expect(r.totales.totalCentavos).toBe(1620000);
+  });
+});
+
 describe("opciones alternativas", () => {
   it("calcula el total de cada opción por separado", () => {
     const b = borrador({
@@ -1844,7 +1903,7 @@ export type Accion =
   | { tipo: "actualizarPrecio"; productoId: number; precioCentavos: number }
   | { tipo: "precioManual"; itemId: number; centavos: number | null }
   | { tipo: "desgloseIva"; itemId: number; desglose: DesgloseIva | null }
-  | { tipo: "agregado"; itemId: number; texto: string }
+  | { tipo: "agregado"; itemId: number; texto: string; centavos?: number }
   | { tipo: "quitarAgregado"; itemId: number; indice: number }
   | { tipo: "nota"; texto: string }
   | { tipo: "quitarNota"; indice: number }
@@ -2033,11 +2092,12 @@ export function aplicar(b: Borrador, a: Accion): Borrador {
     case "agregado": {
       const texto = a.texto.trim().slice(0, 120);
       if (!texto) return b;
+      const centavos = Math.max(0, Math.round(a.centavos ?? 0));
       return {
         ...b,
         items: b.items.map((i) =>
           i.id === a.itemId && i.agregados.length < MAX_AGREGADOS
-            ? { ...i, agregados: [...i.agregados, texto] }
+            ? { ...i, agregados: [...i.agregados, { texto, centavos }] }
             : i,
         ),
       };
@@ -2283,13 +2343,22 @@ describe("precio a mano y detalles escritos", () => {
     let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
     b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "  Plato con cadenas  " });
     b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "   " });
-    expect(b.items[0].agregados).toEqual(["Plato con cadenas"]);
+    expect(b.items[0].agregados).toEqual([{ texto: "Plato con cadenas", centavos: 0 }]);
     for (let i = 0; i < 8; i++) {
       b = aplicar(b, { tipo: "agregado", itemId: 1, texto: `extra ${i}` });
     }
     expect(b.items[0].agregados.length).toBe(6);
     b = aplicar(b, { tipo: "quitarAgregado", itemId: 1, indice: 0 });
-    expect(b.items[0].agregados[0]).toBe("extra 0");
+    expect(b.items[0].agregados[0]?.texto).toBe("extra 0");
+  });
+  it("un agregado puede llevar precio, y un precio negativo queda en cero", () => {
+    let b = aplicar(crearBorradorVacio(), { tipo: "agregar", producto: FARMTRAC, cantidad: 1 });
+    b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "Extensible", centavos: 70000 });
+    b = aplicar(b, { tipo: "agregado", itemId: 1, texto: "Regalo", centavos: -500 });
+    expect(b.items[0].agregados).toEqual([
+      { texto: "Extensible", centavos: 70000 },
+      { texto: "Regalo", centavos: 0 },
+    ]);
   });
 });
 
